@@ -1,8 +1,13 @@
 const nodemailer = require('nodemailer');
+const { join } = require('node:path');
 const { getPasswordResetUrl } = require('../config/frontend');
 const { sendViaGmail, verifyGmailAuthorization } = require('./gmail');
 
-const logoUrl = 'https://ik.imagekit.io/jegmkbsid/branding/smart-farm-ai-logo-ef9a77e9ac79.png?updatedAt=1796720157113&amp;tr=w-424%2Cf-png';
+const emailLogo = {
+  filename: 'smart-farm-ai.png',
+  path: join(__dirname, '..', 'assets', 'smart-farm-ai-email.png'),
+  cid: 'smart-farm-ai-logo@smart-ai-farm-opal.vercel.app'
+};
 const contactAddress = () => process.env.CONTACT_EMAIL?.trim() || 'smartfarmai02@gmail.com';
 const escapeHtml = (value = '') => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const nairobiDateTime = new Intl.DateTimeFormat('en-KE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Nairobi' });
@@ -12,6 +17,7 @@ function brandedMessage({ subject, preview, text, content, footer }) {
   return {
     subject,
     text,
+    attachments: [emailLogo],
     html: `<!doctype html>
 <html lang="en">
 <head>
@@ -27,7 +33,7 @@ function brandedMessage({ subject, preview, text, content, footer }) {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:560px;border:1px solid #cbded0;border-radius:12px">
           <tr>
             <td align="center" bgcolor="#ffffff" style="padding:18px 24px;border-top:5px solid #133f2c;border-bottom:1px solid #cbded0;border-radius:11px 11px 0 0">
-              <img src="${logoUrl}" width="212" height="106" alt="Smart Farm AI" style="display:block;width:212px;max-width:100%;height:auto;border:0;color:#133f2c;font:700 22px Arial,sans-serif">
+              <img src="cid:${emailLogo.cid}" width="212" height="106" alt="Smart Farm AI" style="display:block;width:212px;max-width:100%;height:auto;border:0;color:#133f2c;font:700 22px Arial,sans-serif">
             </td>
           </tr>
           <tr>
