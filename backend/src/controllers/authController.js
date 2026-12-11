@@ -26,6 +26,21 @@ const getAdminCredentials = () => {
   };
 };
 
+async function respondWithRegistrationVerification(user, res, status) {
+  let verificationEmailSent = null;
+  try {
+    if (await startEmailVerification(user, user.email)) verificationEmailSent = true;
+  } catch (error) {
+    logDeliveryFailure(error);
+    verificationEmailSent = false;
+  }
+
+  return res.status(status).json({
+    success: true,
+    data: { email: user.email, verificationRequired: true, verificationEmailSent }
+  });
+}
+
 /*
  REGISTER USER
 */
@@ -62,9 +77,13 @@ const registerUser = async (req, res) => {
       }
     }
 
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email }).select('+password');
 
     if (userExists) {
+      const pendingVerification = userExists.role === 'farmer' && userExists.emailVerified === false;
+      if (pendingVerification && userExists.password && await userExists.matchPassword(password)) {
+        return respondWithRegistrationVerification(userExists, res, 200);
+      }
       return res.status(400).json({
         success: false,
         code: userExists.emailVerified === false ? 'EMAIL_VERIFICATION_REQUIRED' : 'EMAIL_ALREADY_REGISTERED',
@@ -96,17 +115,7 @@ const registerUser = async (req, res) => {
       emailVerified: false
     });
 
-    let verificationEmailSent = false;
-    try {
-      verificationEmailSent = await startEmailVerification(user, user.email);
-    } catch (error) {
-      logDeliveryFailure(error);
-    }
-
-    return res.status(201).json({
-      success: true,
-      data: { email: user.email, verificationRequired: true, verificationEmailSent }
-    });
+    return respondWithRegistrationVerification(user, res, 201);
 
   } catch (error) {
     if (error.code === 11000) {

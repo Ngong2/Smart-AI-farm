@@ -86,8 +86,13 @@ const emailVerificationMessage = (code) => accountMessage({
 
 const sendEmail = async (email, message) => {
   const env = process.env;
-  if (env.MAIL_TRANSPORT?.trim().toLowerCase() === 'gmail-api') {
+  const transport = env.MAIL_TRANSPORT?.trim().toLowerCase();
+  const gmailConfigured = env.GMAIL_CLIENT_ID?.trim() && env.GMAIL_CLIENT_SECRET?.trim() && env.GMAIL_REFRESH_TOKEN?.trim();
+  if (transport === 'gmail-api' || (!transport && gmailConfigured)) {
     return sendViaGmail(email, message);
+  }
+  if (transport && transport !== 'smtp') {
+    throw Object.assign(new Error('Choose gmail-api or smtp for MAIL_TRANSPORT.'), { code: 'MAIL_TRANSPORT_INVALID' });
   }
 
   const prefix = env.SMTP_HOST ? 'SMTP' : 'MAIL';
@@ -102,7 +107,9 @@ const sendEmail = async (email, message) => {
     : { name: env.MAIL_FROM_NAME || 'Smart Farm AI', address: env.MAIL_FROM_EMAIL || user };
 
   if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !pass) {
-    throw new Error('Configure the mail host, port, username, and app password before sending emails.');
+    throw Object.assign(new Error('Configure the mail host, port, username, and app password before sending emails.'), {
+      code: 'SMTP_CONFIG_MISSING'
+    });
   }
 
   const transporter = nodemailer.createTransport({

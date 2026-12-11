@@ -9,7 +9,11 @@ function VerificationForm({ initialEmail, delivery, legacyLink, from }) {
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState('');
-  const [message, setMessage] = useState(delivery === true ? 'We sent a code to ' + initialEmail + '.' : '');
+  const [message, setMessage] = useState(() => {
+    if (delivery === true) return 'We sent a code to ' + initialEmail + '.';
+    if (delivery === null) return 'Check your inbox or spam folder for the latest verification code.';
+    return '';
+  });
   const [error, setError] = useState(() => {
     if (delivery === false) return 'Your account was created. We couldn’t send the verification email. Use the button below to try again.';
     return legacyLink ? 'Request a new verification code to continue.' : '';
