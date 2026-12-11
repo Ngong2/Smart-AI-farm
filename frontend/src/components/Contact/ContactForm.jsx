@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { FaUser, FaPhone, FaEnvelope, FaComment } from "react-icons/fa";
 import toast from "react-hot-toast";
 
@@ -59,7 +59,7 @@ const ContactForm = () => {
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -173,7 +173,7 @@ const ContactForm = () => {
               )}
             </button>
           </form>
-        </motion.div>
+        </Motion.div>
       </div>
 
       {/* Tailwind Utility Classes */}

@@ -1,333 +1,189 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import {
-  FaCloudSun,
-  FaTemperatureHigh,
-  FaTint,
-  FaWind,
-  FaExclamationTriangle,
-  FaCalendarAlt,
-  FaSun,
-  FaCloudRain,
-  FaCloud,
-  FaLeaf
-} from 'react-icons/fa';
-
-import { weatherAPI } from '../../services/api';
-import toast from 'react-hot-toast';
-
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-} from 'chart.js';
-
+import { useCallback, useState } from 'react';
+import { CategoryScale, Chart as ChartJS, Filler, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { FiChevronDown, FiCloudRain, FiDroplet, FiMapPin, FiThermometer, FiWind } from 'react-icons/fi';
+import { weatherAPI } from '../../services/api';
+import { ToolHeader } from '../Dashboard/FarmerToolParts';
+import { Feedback, Panel, RefreshButton, StatCards } from '../Dashboard/WorkspaceParts';
+import ForecastAnalytics from './ForecastAnalytics';
+import { ForecastDays, ForecastFreshness, OfficialWeatherAlerts, WeatherUpdateStatus } from './WeatherPanels';
+import { useLiveWeather } from './useLiveWeather';
+import { activeWeatherAlerts, defaultZone, forecastDay, weatherTime, withUnit } from './weatherDisplay';
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
-const WeatherAdvisory = () => {
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { intersect: false, mode: 'index' },
+  scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } } },
+};
+const firstHours = 6;
 
-  const [loading, setLoading] = useState(true);
-  const [weatherData, setWeatherData] = useState(null);
-  const [alerts, setAlerts] = useState([]);
-  const [selectedDay, setSelectedDay] = useState(null);
-
-  useEffect(() => {
-    fetchWeatherData();
-  }, []);
-
-  const fetchWeatherData = async () => {
-
-    setLoading(true);
-
-    try {
-
-      const [adviceResponse, alertsResponse] = await Promise.all([
-        weatherAPI.getAdvice(),
-        weatherAPI.getAlerts()
-      ]);
-
-      setWeatherData(adviceResponse?.data || null);
-
-      setAlerts(alertsResponse?.data?.alerts || []);
-
-    } catch (error) {
-
-      console.error('Weather fetch error:', error);
-
-      toast.error('Failed to load weather data');
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
-  };
-
-  const getWeatherIcon = (description = '') => {
-
-    const text = description.toLowerCase();
-
-    if (text.includes('rain')) return FaCloudRain;
-    if (text.includes('cloud')) return FaCloud;
-
-    return FaSun;
-
-  };
-
-  if (loading) {
-
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
-      </div>
-    );
-
-  }
-
-  const chartData = {
-
-    labels:
-      weatherData?.forecast?.map(f =>
-        new Date(f.date).toLocaleDateString('en-US', { weekday: 'short' })
-      ) || [],
-
-    datasets: [
-      {
-        label: 'Temperature (°C)',
-        data: weatherData?.forecast?.map(f => f.temperature) || [],
-        borderColor: 'rgb(34,197,94)',
-        backgroundColor: 'rgba(34,197,94,0.1)',
-        tension: 0.4,
-        fill: true
-      }
-    ]
-
-  };
-
-  const chartOptions = {
-
-    responsive: true,
-    maintainAspectRatio: false,
-
-    plugins: {
-      legend: { display: false }
-    }
-
+function ForecastChart({ forecast, timeZone }) {
+  const [metric, setMetric] = useState('temperature');
+  const rainfall = metric === 'rainfall';
+  const chart = {
+    labels: forecast.map((hour) => weatherTime(hour.date, timeZone, { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })),
+    datasets: [{
+      label: rainfall ? 'Rainfall (mm)' : 'Temperature (°C)',
+      data: forecast.map((hour) => hour[metric]),
+      borderColor: rainfall ? '#35697d' : '#2f6149',
+      backgroundColor: rainfall ? '#88b1c33d' : '#8eb79e3b',
+      fill: true,
+      pointRadius: 2,
+      tension: rainfall ? 0 : 0.22,
+    }],
   };
 
   return (
-
-    <div className="max-w-6xl mx-auto px-4 py-8">
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="text-center mb-10"
-      >
-        <h1 className="text-4xl font-bold mb-2">Weather Advisory</h1>
-        <p className="text-gray-600">
-          AI powered weather insights for farmers
-        </p>
-      </motion.div>
-
-      {/* ALERTS */}
-
-      {alerts.length > 0 && (
-
-        <div className="mb-8">
-
-          <h2 className="text-xl font-semibold flex items-center mb-4">
-            <FaExclamationTriangle className="mr-2 text-yellow-500"/>
-            Weather Alerts
-          </h2>
-
-          {alerts.map((alert,index)=>(
-            <div key={index} className="bg-yellow-50 border p-4 rounded mb-2">
-
-              <p className="font-semibold">{alert.type}</p>
-
-              <p className="text-sm">{alert.message}</p>
-
-            </div>
-          ))}
-
-        </div>
-
-      )}
-
-      {/* CURRENT WEATHER */}
-
-      <div className="grid md:grid-cols-4 gap-6 mb-10">
-
-        <div className="card">
-          <FaTemperatureHigh className="text-3xl mb-2 text-red-500"/>
-          <p className="text-sm">Temperature</p>
-          <p className="text-2xl font-bold">
-            {weatherData?.currentWeather?.temperature}°C
-          </p>
-        </div>
-
-        <div className="card">
-          <FaTint className="text-3xl mb-2 text-blue-500"/>
-          <p className="text-sm">Humidity</p>
-          <p className="text-2xl font-bold">
-            {weatherData?.currentWeather?.humidity}%
-          </p>
-        </div>
-
-        <div className="card">
-          <FaWind className="text-3xl mb-2 text-purple-500"/>
-          <p className="text-sm">Wind Speed</p>
-          <p className="text-2xl font-bold">
-            {weatherData?.currentWeather?.windSpeed} m/s
-          </p>
-        </div>
-
-        <div className="card">
-          <FaCloudSun className="text-3xl mb-2 text-orange-500"/>
-          <p className="text-sm">Condition</p>
-          <p className="text-lg font-semibold">
-            {weatherData?.currentWeather?.description}
-          </p>
-        </div>
-
-      </div>
-
-      {/* FORECAST */}
-
-      <div className="bg-white p-6 rounded-xl shadow mb-10">
-
-        <h2 className="text-xl font-semibold mb-6 flex items-center">
-          <FaCalendarAlt className="mr-2 text-green-600"/>
-          5 Day Forecast
-        </h2>
-
-        <div className="h-64 mb-6">
-          <Line data={chartData} options={chartOptions}/>
-        </div>
-
-        <div className="grid grid-cols-5 gap-3">
-
-          {weatherData?.forecast?.map((day,index)=>{
-
-            const Icon = getWeatherIcon(day.description);
-
-            return (
-
-              <button
-                key={index}
-                onClick={()=>setSelectedDay(index)}
-                className="bg-gray-50 p-3 rounded"
-              >
-
-                <p className="text-xs">
-                  {new Date(day.date).toLocaleDateString('en-US',{weekday:'short'})}
-                </p>
-
-                <Icon className="mx-auto text-2xl my-1"/>
-
-                <p className="font-semibold">{Math.round(day.temperature)}°C</p>
-
-              </button>
-
-            )
-
-          })}
-
-        </div>
-
-      </div>
-
-      {/* AI ADVICE */}
-
-      <div className="grid md:grid-cols-2 gap-6">
-
-        <div className="card">
-
-          <h3 className="font-semibold text-xl flex items-center mb-3">
-            <FaLeaf className="mr-2 text-green-600"/>
-            Planting Advice
-          </h3>
-
-          <p>
-            {weatherData?.advice?.plantingAdvice}
-          </p>
-
-          <h4 className="mt-5 font-medium">Irrigation Needs</h4>
-
-          <p>
-            {weatherData?.advice?.irrigationNeeds}
-          </p>
-
-        </div>
-
-        <div className="card">
-
-          <h3 className="font-semibold mb-3">Suitable Crops</h3>
-
-          <div className="flex flex-wrap gap-2 mb-4">
-
-            {weatherData?.advice?.suitableCrops?.map((crop,index)=>(
-              <span key={index} className="bg-green-100 px-3 py-1 rounded">
-                {crop}
-              </span>
-            ))}
-
+    <Panel title="Hourly outlook">
+      {forecast.length ? (
+        <>
+          <div className="farmer-tool-tabs" role="group" aria-label="Chart measurement">
+            <button type="button" aria-pressed={!rainfall} onClick={() => setMetric('temperature')}>Temperature</button>
+            <button type="button" aria-pressed={rainfall} onClick={() => setMetric('rainfall')}>Rainfall</button>
           </div>
-
-          <h4 className="font-medium mb-2">Practical Tips</h4>
-
-          <ul className="space-y-1">
-
-            {weatherData?.advice?.practicalTips?.map((tip,index)=>(
-              <li key={index}>• {tip}</li>
-            ))}
-
-          </ul>
-
-          {weatherData?.advice?.weatherRisks?.length > 0 && (
-
-            <div className="bg-yellow-50 p-4 mt-4 rounded">
-
-              <h5 className="font-semibold mb-2 flex items-center">
-                <FaExclamationTriangle className="mr-2 text-yellow-600"/>
-                Weather Risks
-              </h5>
-
-              {weatherData?.advice?.weatherRisks?.map((risk,index)=>(
-                <p key={index}>{risk}</p>
-              ))}
-
-            </div>
-
-          )}
-
-        </div>
-
-      </div>
-
-    </div>
-
+          <div className="farmer-weather-chart">
+            <Line data={chart} options={chartOptions} aria-label={rainfall ? 'Hourly rainfall chart. The forecast table contains the same values.' : 'Hourly temperature chart. The forecast table contains the same values.'} />
+          </div>
+        </>
+      ) : <Feedback empty="Hourly measurements are unavailable for this forecast." />}
+    </Panel>
   );
+}
 
-};
+function ForecastTable({ forecast, timeZone }) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? forecast : forecast.slice(0, firstHours);
+  return (
+    <Panel title="Hourly forecast">
+      {visible.length ? (
+        <>
+          <div className="workspace-table-wrap">
+            <table className="workspace-table farmer-weather-table">
+              <thead><tr><th scope="col">Local time</th><th scope="col">Temperature</th><th scope="col">Rain chance</th><th scope="col">Rain</th><th scope="col">Wind</th><th scope="col">Humidity</th></tr></thead>
+              <tbody>{visible.map((hour) => <tr key={hour.date}>
+                <td>{weatherTime(hour.date, timeZone)}</td><td>{withUnit(hour.temperature, ' °C')}</td><td>{withUnit(hour.rainChance, '%')}</td><td>{withUnit(hour.rainfall, ' mm')}</td><td>{withUnit(hour.windSpeed, ' m/s')}</td><td>{withUnit(hour.humidity, '%')}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {forecast.length > firstHours && (
+            <button type="button" className="workspace-button workspace-secondary mt-3" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
+              <FiChevronDown className={showAll ? 'rotate-180' : undefined} aria-hidden="true" />
+              {showAll ? 'Show first ' + firstHours + ' hours' : 'Show all ' + forecast.length + ' forecast hours'}
+            </button>
+          )}
+        </>
+      ) : <Feedback empty="There are no hours to display." />}
+    </Panel>
+  );
+}
 
-export default WeatherAdvisory;
+function HourlyWeather({ snapshot }) {
+  const { forecast, daily, timeZone } = snapshot;
+  const [day, setDay] = useState('');
+  const dayFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone });
+  const visible = day ? forecast.filter((hour) => dayFormat.format(new Date(hour.date)) === day) : forecast.slice(0, 24);
+  return (
+    <div className="farmer-tool-stack">
+      <label className="weather-hour-filter">
+        Forecast period
+        <select className="workspace-button workspace-secondary farmer-weather-location" value={day} onChange={(event) => setDay(event.target.value)}>
+          <option value="">Next 24 hours</option>
+          {daily.map(({ date }) => <option key={date} value={date}>{forecastDay(date)}</option>)}
+        </select>
+      </label>
+      <ForecastChart forecast={visible} timeZone={timeZone} />
+      <ForecastTable key={day} forecast={visible} timeZone={timeZone} />
+    </div>
+  );
+}
+
+export default function WeatherAdvisory() {
+  const [locationParams, setLocationParams] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const loadForecast = useCallback((signal) => weatherAPI.getAdvice(locationParams, signal), [locationParams]);
+  const refreshForecast = useCallback((signal) => weatherAPI.getForecast(locationParams, signal), [locationParams]);
+  const weather = useLiveWeather(loadForecast, refreshForecast);
+  const { data, loading, error, reload, updating } = weather;
+  const current = data?.currentWeather;
+  const timeZone = data?.timeZone || defaultZone;
+  const showAlerts = data && (!data.alertsEnabled || activeWeatherAlerts(data).length > 0);
+  const nextHours = data?.forecast.slice(0, 24) || [];
+  const rainfall = nextHours.length ? nextHours.reduce((total, hour) => total + hour.rainfall, 0) : null;
+
+  function useDeviceLocation() {
+    if (!navigator.geolocation) {
+      setLocationError('Location access is unavailable in this browser. Choose a town to get a forecast.');
+      return;
+    }
+    setLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocationParams({ latitude: coords.latitude.toFixed(2), longitude: coords.longitude.toFixed(2) });
+        setLocating(false);
+      },
+      ({ code }) => {
+        setLocationError(code === 1 ? 'Location access is blocked. Choose a town or allow location access in your browser.' : 'Could not find your location. Choose a town or try again.');
+        setLocating(false);
+      },
+      { timeout: 10000, maximumAge: 300000 }
+    );
+  }
+
+  return (
+    <div className="workspace-page" aria-busy={loading}>
+      <ToolHeader
+        title="Weather advisory"
+        description={data?.location ? data.location + ' · ' + (timeZone === defaultZone ? 'East Africa Time' : timeZone) : 'Plan fieldwork with daily forecasts, hourly weather and alerts.'}
+        image="/media/irrigated-field.jpg"
+        action={(
+          <div className="farmer-tool-actions">
+            <select
+              className="workspace-button workspace-secondary farmer-weather-location"
+              aria-label="Forecast location"
+              value={locationParams?.town ?? (locationParams ? 'device' : '')}
+              disabled={locating}
+              onChange={({ target: { value } }) => {
+                setLocationError('');
+                setLocationParams(value ? { town: value } : null);
+              }}
+            >
+              <option value="">Profile location</option>
+              <option value="kakuma">Kakuma</option>
+              <option value="lodwar">Lodwar</option>
+              {locationParams?.latitude != null && <option value="device">Device location</option>}
+            </select>
+            <button type="button" className="workspace-button workspace-warm" onClick={useDeviceLocation} disabled={locating}>
+              <FiMapPin aria-hidden="true" /> {locating ? 'Getting location…' : 'Use device location'}
+            </button>
+            <RefreshButton onClick={reload} disabled={updating || locating} />
+          </div>
+        )}
+      />
+      {locationError && <p className="farmer-tool-error" role="alert">{locationError}</p>}
+      {!data ? <Feedback loading={loading} error={error} onRetry={reload} /> : (
+        <>
+          <WeatherUpdateStatus weather={weather} />
+          {data.savedForecast && <p className="workspace-feedback" role="status">Showing the forecast saved at {weatherTime(data.fetchedAt, timeZone)}. A new forecast is temporarily unavailable.</p>}
+          <ForecastFreshness snapshot={data} />
+          <StatCards items={[
+            { label: 'Temperature', value: withUnit(current?.temperature, ' °C'), detail: current?.description, Icon: FiThermometer },
+            { label: 'Humidity', value: withUnit(current?.humidity, '%'), Icon: FiDroplet },
+            { label: 'Wind', value: withUnit(current?.windSpeed, ' m/s'), Icon: FiWind },
+            { label: 'Forecast rainfall', value: withUnit(rainfall, ' mm'), detail: nextHours.length + ' forecast hours', Icon: FiCloudRain },
+          ]} />
+          <Panel title={data.daily.length + '-day outlook'}><ForecastDays daily={data.daily} /></Panel>
+          <ForecastAnalytics forecasts={[data]} />
+          <div className={showAlerts ? 'farmer-tool-columns farmer-weather-columns' : undefined}>
+            <HourlyWeather key={data.location + data.daily[0]?.date} snapshot={data} />
+            {showAlerts && <Panel title="Official weather alerts"><OfficialWeatherAlerts snapshot={data} /></Panel>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

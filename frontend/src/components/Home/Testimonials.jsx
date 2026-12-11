@@ -1,26 +1,23 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { FaStar, FaQuoteLeft } from 'react-icons/fa';
 
 const testimonials = [
   {
     name: 'John Ekai',
     role: 'Maize Farmer, Kakuma',
-    image: 'https://randomuser.me/api/portraits/men/1.jpg',
     content: "SMART FARM saved my maize crop from a disease I couldn't identify. The AI detected it immediately and gave me simple treatment options. My harvest doubled!",
     rating: 5
   },
   {
     name: 'Mary Achieng',
     role: 'Vegetable Farmer, Lodwar',
-    image: 'https://randomuser.me/api/portraits/women/2.jpg',
     content: "The weather advisory feature is a game-changer. I now know exactly when to plant and when to expect rain. No more guessing!",
     rating: 5
   },
   {
     name: 'Peter Lokol',
     role: 'Sorghum Farmer, Turkana',
-    image: 'https://randomuser.me/api/portraits/men/3.jpg',
     content: "Simple to use even with basic phone. The soil advice helped me improve my soil fertility using local materials. Highly recommended!",
     rating: 5
   }
@@ -53,7 +50,7 @@ const Testimonials = () => {
       <div className="relative container mx-auto px-6 lg:px-10">
 
         {/* Section Header */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -71,14 +68,14 @@ const Testimonials = () => {
           </h2>
 
           <p className="text-lg text-emerald-100/60 max-w-2xl mx-auto leading-relaxed">
-            Real stories from farmers in Turkana who transformed their farming with SMART FARM
+            Real stories from farmers in Turkana who transformed their farming with Smart Farm AI
           </p>
-        </motion.div>
+        </Motion.div>
 
         {/* Testimonial Cards */}
         <div className="grid md:grid-cols-3 gap-6">
           {testimonials.map((testimonial, index) => (
-            <motion.div
+            <Motion.div
               key={index}
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -95,11 +92,9 @@ const Testimonials = () => {
               {/* Avatar + identity */}
               <div className="relative z-10 flex items-center mb-6">
                 <div className="relative shrink-0">
-                  <img
-                    src={testimonial.image}
-                    alt={testimonial.name}
-                    className="w-14 h-14 rounded-full object-cover ring-2 ring-emerald-400/30"
-                  />
+                  <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-emerald-900 text-white">
+                    {testimonial.name.split(' ').map((part) => part[0]).join('')}
+                  </span>
                   <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-green-950" />
                 </div>
                 <div className="ml-4">
@@ -122,7 +117,7 @@ const Testimonials = () => {
 
               {/* Animated bottom accent */}
               <div className="relative z-10 mt-6 h-px w-10 bg-emerald-400/30 group-hover:w-16 group-hover:bg-emerald-400/60 transition-all duration-300" />
-            </motion.div>
+            </Motion.div>
           ))}
         </div>
       </div>

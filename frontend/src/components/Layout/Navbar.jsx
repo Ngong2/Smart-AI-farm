@@ -1,176 +1,44 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import { FaArrowRight, FaBars, FaSeedling, FaTimes } from 'react-icons/fa';
+import { useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { FiArrowUpRight, FiMenu, FiX } from 'react-icons/fi';
+import { DONATE_PATH, PARTNERSHIPS_PATH, getStoredUser } from '../../services/session';
 
-const Navbar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
+const links = [['/', 'Home'], ['/services', 'Farm tools'], ['/about', 'About'], [PARTNERSHIPS_PATH, 'Partnerships'], ['/contact', 'Contact']];
+const linkClass = ({ isActive }) =>
+  'rounded px-2 py-2 text-sm font-semibold hover:text-white focus-visible:outline-2 focus-visible:outline-farm-accent ' + (isActive ? 'text-farm-accent underline decoration-farm-accent decoration-2 underline-offset-7' : 'text-farm-surface');
 
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAuthenticated = !!localStorage.getItem('token');
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    toast.success('Logged out successfully');
-    navigate('/');
-  };
-
-  const navLinks = [
-    { path: '/', name: 'Home' },
-    { path: '/about', name: 'About Us' },
-    { path: '/services', name: 'Services' },
-    { path: '/subscription', name: 'Subscription' },
-    { path: '/contact', name: 'Contact' },
-  ];
-
-  const allLinks = navLinks;
-
-  const isActivePath = (path) =>
-    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+export default function Navbar() {
+  const [openPath, setOpenPath] = useState(null);
+  const { key } = useLocation();
+  const menuOpen = openPath === key;
+  const signedIn = Boolean(localStorage.getItem('token'));
+  const workspace = getStoredUser()?.role === 'admin' ? '/dashboard' : '/farmer-dashboard';
+  const closeMenu = () => setOpenPath(null);
+  const navigation = links.map(([to, label]) => <NavLink to={to} end={to === '/'} className={linkClass} onClick={closeMenu} key={to}>{label}</NavLink>);
+  const donateAction = <Link to={DONATE_PATH} onClick={closeMenu} className="inline-flex w-fit rounded-md border border-farm-accent px-4 py-2.5 text-sm font-bold text-farm-accent hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-farm-accent">Donate</Link>;
+  const accountAction = (
+    <Link to={signedIn ? workspace : '/login'} onClick={closeMenu} className="inline-flex w-fit items-center gap-2 rounded-md bg-farm-accent px-4 py-2.5 text-sm font-bold text-farm-ink hover:bg-farm-accent-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-farm-accent">
+      {signedIn ? 'Workspace' : 'Sign in'} <FiArrowUpRight aria-hidden="true" />
+    </Link>
+  );
 
   return (
-    <nav className="fixed inset-x-0 top-4 z-50 px-3 sm:px-6 lg:px-8">
-      <div
-        className={`mx-auto max-w-7xl rounded-[22px] border border-white/10 bg-[#12381e]/95 px-4 py-3 text-white shadow-xl shadow-green-950/20 backdrop-blur transition ${
-          scrolled ? 'lg:max-w-6xl' : ''
-        }`}
-      >
-        <div className="flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            onClick={() => setIsOpen(false)}
-            className="flex min-w-0 items-center gap-2 font-black"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-              <FaSeedling />
-            </span>
-            <span className="truncate text-lg">SMART FARM</span>
-          </Link>
-
-          <div className="hidden items-center gap-1 md:flex">
-            {allLinks.map((link) => {
-              const isActive = isActivePath(link.path);
-              return (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                    isActive ? 'bg-white/10 text-[#dfff67]' : 'text-white/75 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="hidden items-center gap-3 md:flex">
-            {isAuthenticated ? (
-              <>
-                <span className="rounded-full px-3 py-2 text-xs font-bold text-white/75">
-                  {user.name?.split(' ')[0] || 'Farmer'}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#dfff67] px-4 py-2 text-xs font-black text-[#12381e] transition hover:bg-[#edff8b]"
-                >
-                  Sign out
-                  <FaArrowRight />
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-full px-3 py-2 text-xs font-bold text-white/75 hover:bg-white/10 hover:text-white"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#dfff67] px-4 py-2 text-xs font-black text-[#12381e] transition hover:bg-[#edff8b]"
-                >
-                  Join
-                  <FaArrowRight />
-                </Link>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsOpen((value) => !value)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white md:hidden"
-            aria-label="Toggle navigation"
-          >
-            {isOpen ? <FaTimes /> : <FaBars />}
-          </button>
-        </div>
-
-        {isOpen && (
-          <div className="overflow-hidden md:hidden">
-              <div className="mt-4 grid gap-2 border-t border-white/10 pt-4">
-                {allLinks.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setIsOpen(false)}
-                    className={`rounded-full px-4 py-3 text-sm font-bold ${
-                      isActivePath(link.path)
-                        ? 'bg-white/10 text-[#dfff67]'
-                        : 'text-white/75 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    {link.name}
-                  </Link>
-                ))}
-
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOpen(false);
-                      handleLogout();
-                    }}
-                    className="mt-2 rounded-full bg-[#dfff67] px-4 py-3 text-sm font-black text-[#12381e]"
-                  >
-                    Sign out
-                  </button>
-                ) : (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <Link
-                      to="/login"
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-full border border-white/15 px-4 py-3 text-center text-sm font-bold text-white"
-                    >
-                      Sign in
-                    </Link>
-                    <Link
-                      to="/register"
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-full bg-[#dfff67] px-4 py-3 text-center text-sm font-black text-[#12381e]"
-                    >
-                      Join
-                    </Link>
-                  </div>
-                )}
-              </div>
-          </div>
-        )}
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/15 bg-farm-forest text-farm-surface">
+      <div className="mx-auto flex h-[72px] w-[calc(100%-2rem)] max-w-[1320px] items-center justify-between gap-4 md:w-[calc(100%-4rem)] xl:w-[calc(100%-7rem)]">
+        <Link to="/" onClick={closeMenu} className="inline-flex shrink-0 items-center gap-2.5" aria-label="Smart Farm AI home">
+          <img src="/media/brand-mark.png" alt="" width="42" height="42" className="rounded-md" />
+          <strong className="whitespace-nowrap text-xl leading-none tracking-tight">Smart Farm AI</strong>
+        </Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-2 lg:flex xl:gap-5">{navigation}</nav>
+        <div className="hidden items-center gap-2 lg:flex">{donateAction}{accountAction}</div>
+        <button type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="mobile-navigation" className="grid size-10 place-items-center rounded-md border border-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-farm-accent lg:hidden" onClick={() => setOpenPath(menuOpen ? null : key)}>
+          {menuOpen ? <FiX size={20} /> : <FiMenu size={20} />}
+        </button>
       </div>
-    </nav>
+      <nav id="mobile-navigation" aria-label="Mobile navigation" hidden={!menuOpen} className="border-t border-white/15 px-4 py-3 lg:hidden">
+        <div className="grid gap-1">{navigation}</div>
+        <div className="mt-3 flex flex-wrap gap-2">{donateAction}{accountAction}</div>
+      </nav>
+    </header>
   );
-};
-
-export default Navbar;
+}

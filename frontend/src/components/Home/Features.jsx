@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import {
   FaCamera,
   FaCloudSun,
@@ -89,7 +89,7 @@ const Features = () => {
       <div className="relative container mx-auto px-6 lg:px-10">
 
         {/* Section Header */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -109,14 +109,14 @@ const Features = () => {
           <p className="text-lg text-emerald-100/60 max-w-2xl mx-auto leading-relaxed">
             Everything you need to maximize your crop yield and make data-driven farming decisions
           </p>
-        </motion.div>
+        </Motion.div>
 
         {/* Cards Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {features.map((feature, index) => {
             const Icon = feature.icon;
             return (
-              <motion.div
+              <Motion.div
                 key={index}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -160,7 +160,7 @@ const Features = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                   </svg>
                 </div>
-              </motion.div>
+              </Motion.div>
             );
           })}
         </div>

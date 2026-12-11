@@ -3,42 +3,13 @@ const CropAnalysis = require('../models/CropAnalysis');
 const SoilReport = require('../models/SoilReport');
 const WeatherAdvice = require('../models/WeatherAdvice');
 const AdminMessage = require('../models/AdminMessage');
+const { SupportRequest } = require('../models/SupportRequest');
+const mongoose = require('mongoose');
 
 const getDateDaysAgo = (days) => {
   const date = new Date();
   date.setDate(date.getDate() - days);
   return date;
-};
-
-const getClimateStatus = (weatherRecords) => {
-  const latest = weatherRecords[0];
-  const forecast = latest?.forecast || [];
-  const rainfallTotal = forecast.reduce((sum, day) => sum + Number(day.rainfall || 0), 0);
-  const maxTemp = forecast.reduce((max, day) => Math.max(max, Number(day.temperature || 0)), latest?.currentWeather?.temperature || 0);
-  const minHumidity = forecast.reduce((min, day) => Math.min(min, Number(day.humidity || 100)), latest?.currentWeather?.humidity || 100);
-  const risks = latest?.advice?.weatherRisks || [];
-  const riskText = risks.join(' ').toLowerCase();
-
-  const droughtRisk =
-    maxTemp >= 35 ||
-    minHumidity <= 25 ||
-    riskText.includes('drought') ||
-    riskText.includes('heat');
-
-  let rainOutlook = 'Low rain expected';
-  if (rainfallTotal >= 30) rainOutlook = 'Strong rain expected';
-  else if (rainfallTotal >= 10) rainOutlook = 'Moderate rain expected';
-
-  return {
-    currentTemperature: latest?.currentWeather?.temperature || null,
-    currentHumidity: latest?.currentWeather?.humidity || null,
-    rainfallTotal,
-    maxTemp,
-    minHumidity,
-    droughtRisk: droughtRisk ? 'high' : 'normal',
-    rainOutlook,
-    latestAdvice: latest?.advice?.plantingAdvice || latest?.advice?.irrigationNeeds || ''
-  };
 };
 
 const getYieldOutlook = (cropRecords) => {
@@ -70,32 +41,43 @@ const getAdminOverview = async (req, res) => {
       cropRecords,
       soilRecords,
       weatherRecords,
-      recentMessages
+      recentMessages,
+      usersCount,
+      cropCount,
+      soilCount,
+      recentCropCount,
+      recentSoilCount,
+      highCropRisk,
+      openSupportRequests
     ] = await Promise.all([
-      User.find({ role: 'farmer' }).select('name email phone location primaryCrops createdAt').sort({ createdAt: -1 }).lean(),
+      User.find({ role: 'farmer' }).select('name email phone location primaryCrops createdAt').sort({ createdAt: -1 }).limit(15).lean(),
       CropAnalysis.find({}).populate('userId', 'name email location').sort({ createdAt: -1 }).limit(50).lean(),
       SoilReport.find({}).populate('userId', 'name email location').sort({ createdAt: -1 }).limit(50).lean(),
-      WeatherAdvice.find({}).populate('userId', 'name email location').sort({ createdAt: -1 }).limit(20).lean(),
-      AdminMessage.find({}).populate('recipientId', 'name email location').sort({ createdAt: -1 }).limit(10).lean()
+      WeatherAdvice.find({}).providerForecast().select('-advice.alerts -advice.weatherRisks')
+        .populate('userId', 'name email location').sort({ createdAt: -1 }).limit(20).lean(),
+      AdminMessage.find({}).populate('recipientId', 'name email location').sort({ createdAt: -1 }).limit(10).lean(),
+      User.countDocuments({ role: 'farmer' }),
+      CropAnalysis.countDocuments(),
+      SoilReport.countDocuments(),
+      CropAnalysis.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
+      SoilReport.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
+      CropAnalysis.countDocuments({ severity: 'High' }),
+      SupportRequest.countDocuments({ status: 'open' })
     ]);
-
-    const recentCrops = cropRecords.filter((record) => new Date(record.createdAt) >= thirtyDaysAgo);
-    const recentSoils = soilRecords.filter((record) => new Date(record.createdAt) >= thirtyDaysAgo);
 
     res.json({
       success: true,
       data: {
         summary: {
-          users: users.length,
-          cropDetections: cropRecords.length,
-          soilDetections: soilRecords.length,
-          recentCropDetections: recentCrops.length,
-          recentSoilDetections: recentSoils.length,
-          highCropRisk: cropRecords.filter((record) => record.severity === 'High').length,
-          droughtRisk: getClimateStatus(weatherRecords).droughtRisk
+          users: usersCount,
+          cropDetections: cropCount,
+          soilDetections: soilCount,
+          recentCropDetections: recentCropCount,
+          recentSoilDetections: recentSoilCount,
+          highCropRisk,
+          openSupportRequests
         },
         yieldOutlook: getYieldOutlook(cropRecords),
-        climate: getClimateStatus(weatherRecords),
         users,
         cropRecords: cropRecords.slice(0, 8),
         soilRecords: soilRecords.slice(0, 8),
@@ -126,18 +108,25 @@ const getAdminUsers = async (req, res) => {
 
 const sendAdminMessage = async (req, res) => {
   try {
-    const { targetType, recipientId, subject, message, category } = req.body;
+    const { targetType, recipientId, category = 'general' } = req.body || {};
+    const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
 
     if (!['all', 'user'].includes(targetType)) {
       return res.status(400).json({ success: false, message: 'targetType must be all or user' });
     }
 
-    if (!subject || !message) {
-      return res.status(400).json({ success: false, message: 'Subject and message are required' });
+    if (!subject || subject.length > 120 || !message || message.length > 1000) {
+      return res.status(400).json({ success: false, message: 'Enter a subject and a message of up to 1,000 characters.' });
+    }
+
+    if (!AdminMessage.schema.path('category').enumValues.includes(category)) {
+      return res.status(400).json({ success: false, message: 'Choose a valid announcement category.' });
     }
 
     if (targetType === 'user') {
-      const recipient = await User.findOne({ _id: recipientId, role: 'farmer' });
+      const recipient = mongoose.isObjectIdOrHexString(recipientId)
+        && await User.exists({ _id: recipientId, role: 'farmer' });
       if (!recipient) {
         return res.status(404).json({ success: false, message: 'Recipient user not found' });
       }

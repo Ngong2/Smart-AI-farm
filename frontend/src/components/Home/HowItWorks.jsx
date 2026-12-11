@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { FaCamera, FaRobot, FaLeaf, FaCheckCircle } from 'react-icons/fa';
 
 const steps = [
@@ -34,19 +34,19 @@ const HowItWorks = () => {
   return (
     <section className="py-20 bg-green-50">
       <div className="container mx-auto px-4">
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="text-center mb-16"
         >
           <h2 className="text-3xl md:text-4xl font-bold text-green-800 mb-4">
-            How SMART FARM Works
+            How Smart Farm AI Works
           </h2>
           <p className="text-xl text-green-700 max-w-2xl mx-auto">
             Simple steps to smarter farming with AI technology
           </p>
-        </motion.div>
+        </Motion.div>
 
         <div className="relative">
           {/* Connection Line */}
@@ -57,7 +57,7 @@ const HowItWorks = () => {
               const Icon = step.icon;
 
               return (
-                <motion.div
+                <Motion.div
                   key={index}
                   initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -93,14 +93,14 @@ const HowItWorks = () => {
                       </svg>
                     </div>
                   )}
-                </motion.div>
+                </Motion.div>
               );
             })}
           </div>
         </div>
 
         {/* CTA Button */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -115,7 +115,7 @@ const HowItWorks = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
             </svg>
           </Link>
-        </motion.div>
+        </Motion.div>
       </div>
     </section>
   );

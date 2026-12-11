@@ -1,11 +1,12 @@
 import axios from "axios";
 import * as authService from "./auth";
+import { FARMER_DONATE_PATH } from "./session";
 
 /*
 ================ BASE API CONFIG ================
 */
 const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "/api"),
   headers: {
     "Content-Type": "application/json",
   },
@@ -32,15 +33,23 @@ API.interceptors.request.use(
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    const authEndpoints = ["/auth/login", "/auth/admin-login", "/auth/register"];
+    const authEndpoints = ["/auth/login", "/auth/admin-login", "/auth/register", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email", "/auth/resend-verification"];
     const isAuthEndpoint = authEndpoints.some((endpoint) =>
       error.config?.url?.includes(endpoint)
     );
 
     if (error.response?.status === 401 && !isAuthEndpoint) {
+      let isAdmin = false;
+      try {
+        isAdmin = JSON.parse(localStorage.getItem("user") || "{}")?.role === "admin";
+      } catch {
+        // Use the regular sign-in page if the profile cannot be read.
+      }
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      const { pathname, search } = window.location;
+      const next = new URLSearchParams({ next: pathname + search });
+      window.location.href = isAdmin ? "/Admin" : pathname === FARMER_DONATE_PATH ? "/login?" + next : "/login";
     }
     return Promise.reject(error);
   }
@@ -52,7 +61,11 @@ API.interceptors.response.use(
 export const authAPI = {
   login: authService.login,
   adminLogin: authService.adminLogin,
+  forgotPassword: authService.forgotPassword,
+  resetPassword: authService.resetPassword,
   register: authService.register,
+  verifyEmail: authService.verifyEmail,
+  resendVerification: authService.resendVerification,
   getProfile: authService.getProfile,
   updateProfile: authService.updateProfile,
   logout: authService.logout,
@@ -136,8 +149,13 @@ export const soilAPI = {
 ================ WEATHER API ================
 */
 export const weatherAPI = {
-  getAdvice: async () => {
-    const res = await API.get("/weather/advice");
+  getForecast: async (locationParams, signal) => {
+    const res = await API.get("/weather/forecast", { params: locationParams, signal, timeout: 12000 });
+    return res.data;
+  },
+
+  getAdvice: async (locationParams, signal) => {
+    const res = await API.get("/weather/advice", { params: locationParams, signal, timeout: 12000 });
     return res.data;
   },
 
@@ -147,12 +165,12 @@ export const weatherAPI = {
   },
 
   update: async (id, data) => {
-    const res = await API.put(`/weather/${id}`, data);
+    const res = await API.put(`/weather/advice/${id}`, data);
     return res.data;
   },
 
   delete: async (id) => {
-    const res = await API.delete(`/weather/${id}`);
+    const res = await API.delete(`/weather/advice/${id}`);
     return res.data;
   },
 };
@@ -161,18 +179,50 @@ export const weatherAPI = {
 ================ ADMIN API ================
 */
 export const adminAPI = {
+  getWeather: async (signal) => {
+    const res = await API.get("/admin/weather", { signal, timeout: 12000 });
+    return res.data;
+  },
+
   getOverview: async () => {
     const res = await API.get("/admin/overview");
     return res.data;
   },
+
+  getPaymentReadiness: async () => (await API.get('/admin/payments/readiness')).data,
 
   getUsers: async () => {
     const res = await API.get("/admin/users");
     return res.data;
   },
 
+  getReports: async (params) => {
+    const res = await API.get('/admin/reports', { params });
+    return res.data;
+  },
+
+  importReports: async (category, records) => {
+    const res = await API.post('/admin/reports/import', { category, records });
+    return res.data;
+  },
+
+  deleteReport: async (category, id) => {
+    const res = await API.delete('/admin/reports/' + category + '/' + id);
+    return res.data;
+  },
+
   sendMessage: async (data) => {
     const res = await API.post("/admin/messages", data);
+    return res.data;
+  },
+
+  getSupportRequests: async (status, page = 1, topic) => {
+    const res = await API.get("/admin/support", { params: { status, page, topic } });
+    return res.data;
+  },
+
+  updateSupportRequest: async (id, status) => {
+    const res = await API.put(`/admin/support/${id}`, { status });
     return res.data;
   },
 };
@@ -186,15 +236,39 @@ export const farmerAPI = {
     return res.data;
   },
 
-  getSubscription: async () => {
-    const res = await API.get("/farmer/subscription");
+  getReports: async (params) => {
+    const res = await API.get('/farmer/reports', { params });
     return res.data;
   },
 
-  subscribe: async (data) => {
-    const res = await API.post("/farmer/subscription", data);
+  importReports: async (category, records) => {
+    const res = await API.post('/farmer/reports/import', { category, records });
     return res.data;
   },
+
+  markMessageRead: async (id) => {
+    await API.put(`/farmer/messages/${id}/read`);
+  },
+};
+
+export const donationAPI = {
+  getOptions: async () => (await API.get('/donations/options')).data,
+  getExchangeRate: async () => (await API.get('/donations/exchange-rate')).data,
+  start: async (details) => (await API.post('/donations', details)).data,
+  getStatus: async (reference, token, signal) => (await API.get('/donations/' + encodeURIComponent(reference), {
+    signal, headers: { 'X-Donation-Token': token }
+  })).data,
+};
+
+export const contactAPI = {
+  submit: async (data) => (await API.post("/contact", data)).data,
+  getPartnershipTerms: async () => (await API.get('/partnerships/terms')).data,
+  submitPartnership: async (data) => (await API.post('/partnerships', data)).data,
+};
+
+export const partnerAPI = {
+  list: async () => (await API.get('/partners')).data,
+  publish: async (data) => (await API.post('/admin/partners', data)).data,
 };
 
 export default API;

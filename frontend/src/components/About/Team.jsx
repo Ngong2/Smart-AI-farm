@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { FaTwitter, FaLinkedin, FaEnvelope } from "react-icons/fa";
 
 const team = [
@@ -7,7 +7,6 @@ const team = [
     name: "Dr. Sarah Omondi",
     role: "Agricultural Expert",
     bio: "PhD in Plant Pathology with 15 years experience in Kenyan agriculture",
-    image: "https://randomuser.me/api/portraits/women/4.jpg",
     social: {
       twitter: "#",
       linkedin: "#",
@@ -18,7 +17,6 @@ const team = [
     name: "James Ekiru",
     role: "Lead Developer",
     bio: "Full-stack developer passionate about using tech for social impact",
-    image: "https://randomuser.me/api/portraits/men/5.jpg",
     social: {
       twitter: "#",
       linkedin: "#",
@@ -29,7 +27,6 @@ const team = [
     name: "Mary Auma",
     role: "Community Manager",
     bio: "Works directly with farmers in Kakuma to gather feedback and improve",
-    image: "https://randomuser.me/api/portraits/women/6.jpg",
     social: {
       twitter: "#",
       linkedin: "#",
@@ -40,7 +37,6 @@ const team = [
     name: "Peter Lokiru",
     role: "Field Coordinator",
     bio: "Local Turkana farmer helping bridge the gap between tech and farming",
-    image: "https://randomuser.me/api/portraits/men/7.jpg",
     social: {
       twitter: "#",
       linkedin: "#",
@@ -55,7 +51,7 @@ const Team = () => {
       <div className="container mx-auto px-6">
         
         {/* Header */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -69,12 +65,12 @@ const Team = () => {
             to empower farmers in Turkana.
           </p>
           <div className="mt-6 w-20 h-1 bg-green-600 mx-auto rounded-full"></div>
-        </motion.div>
+        </Motion.div>
 
         {/* Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
           {team.map((member, index) => (
-            <motion.div
+            <Motion.div
               key={index}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -84,11 +80,9 @@ const Team = () => {
             >
               {/* Image */}
               <div className="relative">
-                <img
-                  src={member.image}
-                  alt={member.name}
-                  className="w-full h-64 object-cover"
-                />
+                <div aria-hidden="true" className="grid h-40 place-items-center bg-[#315643] text-3xl font-bold text-white">
+                  {member.name.split(' ').map((part) => part[0]).join('')}
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-green-900/60 to-transparent"></div>
                 <div className="absolute bottom-4 left-4 text-white">
                   <h3 className="text-lg font-bold">{member.name}</h3>
@@ -123,7 +117,7 @@ const Team = () => {
                   </a>
                 </div>
               </div>
-            </motion.div>
+            </Motion.div>
           ))}
         </div>
 

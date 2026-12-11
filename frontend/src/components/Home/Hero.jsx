@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { FaCamera, FaCloudSun, FaSeedling } from "react-icons/fa";
 
 const bgImages = [
-  "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=2000&q=80",
-  "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=2000&q=80",
-  "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=2000&q=80",
-  "https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=2000&q=80",
+  "/media/field-team.jpg",
+  "/media/farmers-market.jpg",
+  "/media/field-check.jpg",
+  "/media/crop-care.jpg",
 ];
 
 const Hero = () => {
@@ -27,7 +27,7 @@ const Hero = () => {
 
       {/* Background Image Slider */}
       <AnimatePresence mode="wait">
-        <motion.div
+        <Motion.div
           key={current}
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${bgImages[current]})` }}
@@ -49,7 +49,7 @@ const Hero = () => {
         <div className="grid md:grid-cols-2 gap-16 items-center">
 
           {/* LEFT CONTENT */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
@@ -105,10 +105,10 @@ const Hero = () => {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* RIGHT SIDE GLASS CARDS */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.2 }}
@@ -120,7 +120,7 @@ const Hero = () => {
             </div>
 
             {/* Disease Card */}
-            <motion.div
+            <Motion.div
               animate={{ y: [0, -12, 0] }}
               transition={{ repeat: Infinity, duration: 4 }}
               className="absolute top-6 left-0 bg-white/15 border border-white/25 p-4 rounded-2xl shadow-xl"
@@ -136,10 +136,10 @@ const Hero = () => {
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </Motion.div>
 
             {/* Weather Card */}
-            <motion.div
+            <Motion.div
               animate={{ y: [0, 12, 0] }}
               transition={{ repeat: Infinity, duration: 5 }}
               className="absolute bottom-6 right-0 bg-white/15 border border-white/25 p-4 rounded-2xl shadow-xl"
@@ -155,8 +155,8 @@ const Hero = () => {
                   </p>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
 
         </div>
       </div>

@@ -1,6 +1,9 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { validationResult } = require('express-validator');
+const { sendPasswordResetEmail } = require('../utils/email');
+const { startEmailVerification, logDeliveryFailure } = require('./emailVerificationController');
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -8,29 +11,18 @@ const generateToken = (id) => {
   });
 };
 
-const isValidAdminEmail = (email) =>
-  /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(email);
+const isValidEmail = (email) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const getAdminCredentials = () => {
   const email = (process.env.ADMIN_EMAIL || '').trim();
 
   return {
-    username: (process.env.ADMIN_USERNAME || 'admin').trim(),
-    password: process.env.ADMIN_PASSWORD || 'admin123456',
-    email: isValidAdminEmail(email) ? email : 'admin@smartfarm.co.ke'
+    username: (process.env.ADMIN_USERNAME || '').trim(),
+    password: process.env.ADMIN_PASSWORD,
+    email: isValidEmail(email) ? email : ''
   };
 };
-
-const formatSubscription = (subscription = {}) => ({
-  plan: subscription.plan || 'none',
-  status: subscription.status || 'inactive',
-  amount: subscription.amount || 0,
-  currency: subscription.currency || 'KES',
-  startedAt: subscription.startedAt || null,
-  expiresAt: subscription.expiresAt || null,
-  paymentPhone: subscription.paymentPhone || '',
-  reference: subscription.reference || ''
-});
 
 /*
  REGISTER USER
@@ -43,11 +35,13 @@ const registerUser = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        errors: errors.array().map(({ msg, path }) => ({ msg, path }))
       });
     }
 
     let { name, email, phone, location, farmSize, primaryCrops, password } = req.body;
+    email = email.trim().toLowerCase();
+    if (typeof phone === 'string') phone = phone.trim() || undefined;
 
     if (farmSize) {
       farmSize = parseFloat(farmSize);
@@ -58,10 +52,10 @@ const registerUser = async (req, res) => {
         primaryCrops = primaryCrops.split(",").map(c => c.trim());
       }
 
-      if (!Array.isArray(primaryCrops)) {
+      if (!Array.isArray(primaryCrops) || !primaryCrops.length || primaryCrops.some((crop) => typeof crop !== 'string' || !crop.trim())) {
         return res.status(400).json({
           success: false,
-          message: "Primary crops must be an array"
+          message: 'Choose at least one valid crop.'
         });
       }
     }
@@ -71,7 +65,8 @@ const registerUser = async (req, res) => {
     if (userExists) {
       return res.status(400).json({
         success: false,
-        message: "User already exists with this email"
+        code: userExists.emailVerified === false ? 'EMAIL_VERIFICATION_REQUIRED' : 'EMAIL_ALREADY_REGISTERED',
+        message: userExists.emailVerified === false ? 'This email is already registered. Request a verification code to finish setting up your account.' : 'An account already exists with this email.'
       });
     }
 
@@ -93,27 +88,31 @@ const registerUser = async (req, res) => {
       location,
       farmSize,
       primaryCrops,
-      password
+      password,
+      emailVerified: false
     });
 
-    res.status(201).json({
+    let verificationEmailSent = false;
+    try {
+      verificationEmailSent = await startEmailVerification(user, user.email);
+    } catch (error) {
+      logDeliveryFailure(error);
+    }
+
+    return res.status(201).json({
       success: true,
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        location: user.location,
-        farmSize: user.farmSize,
-        primaryCrops: user.primaryCrops,
-        role: user.role,
-        subscription: formatSubscription(user.subscription),
-        token: generateToken(user._id)
-      }
+      data: { email: user.email, verificationRequired: true, verificationEmailSent }
     });
 
   } catch (error) {
-    console.error(error);
+    if (error.code === 11000) {
+      const message = error.keyPattern?.phone ? 'Phone number already in use.' : 'An account already exists with this email.';
+      return res.status(409).json({ success: false, message });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: 'Check your name, location, farm size, and selected crops.' });
+    }
+    console.error('[registerUser]', error.code || error.name);
 
     res.status(500).json({
       success: false,
@@ -127,16 +126,21 @@ const registerUser = async (req, res) => {
 */
 const loginUser = async (req, res) => {
   try {
-
+    if (!validationResult(req).isEmpty()) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address and password.' });
+    }
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
 
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password"
       });
+    }
+    if (user.role === 'farmer' && user.emailVerified === false) {
+      return res.status(403).json({ success: false, code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Verify your email address before signing in.' });
     }
 
     res.json({
@@ -151,7 +155,6 @@ const loginUser = async (req, res) => {
         primaryCrops: user.primaryCrops,
         language: user.language,
         role: user.role,
-        subscription: formatSubscription(user.subscription),
         token: generateToken(user._id)
       }
     });
@@ -177,6 +180,10 @@ const loginAdmin = async (req, res) => {
     const { username, password } = req.body;
     const adminCredentials = getAdminCredentials();
 
+    if (!adminCredentials.username || !adminCredentials.password || !adminCredentials.email) {
+      return res.status(503).json({ success: false, message: 'Admin sign-in is unavailable.' });
+    }
+
     if (
       username !== adminCredentials.username ||
       password !== adminCredentials.password
@@ -194,7 +201,7 @@ const loginAdmin = async (req, res) => {
 
     if (!admin) {
       admin = await User.create({
-        name: 'SMART FARM Admin',
+        name: 'Smart Farm AI Admin',
         email: adminCredentials.email,
         location: 'Turkana',
         farmSize: 1,
@@ -219,7 +226,6 @@ const loginAdmin = async (req, res) => {
         primaryCrops: admin.primaryCrops,
         language: admin.language,
         role: admin.role,
-        subscription: formatSubscription(admin.subscription),
         token: generateToken(admin._id)
       }
     });
@@ -237,13 +243,122 @@ const loginAdmin = async (req, res) => {
 };
 
 /*
+ REQUEST PASSWORD RESET
+*/
+const requestPasswordReset = async (req, res) => {
+  const genericResponse = {
+    success: true,
+    message: 'If an account exists for that email, a password reset link has been sent.'
+  };
+
+  try {
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        errors: errors.array()
+      });
+    }
+
+    const email = req.body.email.trim().toLowerCase();
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.json(genericResponse);
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenHash = crypto
+      .createHash('sha256')
+      .update(resetToken)
+      .digest('hex');
+    const claimed = await User.updateOne(
+      { _id: user._id, email: user.email },
+      { $set: { passwordResetTokenHash: resetTokenHash, passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000) } }
+    );
+    if (!claimed.matchedCount) return res.json(genericResponse);
+
+    try {
+      await sendPasswordResetEmail(user.email, resetToken, req.get('Origin'));
+    } catch (error) {
+      await User.updateOne(
+        { _id: user._id, passwordResetTokenHash: resetTokenHash },
+        { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } }
+      );
+      throw error;
+    }
+
+    return res.json(genericResponse);
+  } catch (error) {
+    console.error('Password reset email error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to send a password reset email right now. Please try again later.'
+    });
+  }
+};
+
+/*
+ RESET PASSWORD
+*/
+const resetPassword = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        errors: errors.array()
+      });
+    }
+
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(req.params.token)
+      .digest('hex');
+    const user = await User.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpires: { $gt: new Date() }
+    }).select('+password +passwordResetTokenHash +passwordResetExpires');
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'This password reset link is invalid or has expired.'
+      });
+    }
+
+    user.password = req.body.password;
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpires = undefined;
+    user.$where = { email: user.email, passwordResetTokenHash: tokenHash, passwordResetExpires: { $gt: new Date() } };
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: 'Your password has been reset. You can now sign in.'
+    });
+  } catch (error) {
+    if (error.name === 'DocumentNotFoundError') {
+      return res.status(400).json({ success: false, message: 'This password reset link is invalid or has expired.' });
+    }
+    console.error('Password reset error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to reset your password right now. Please try again later.'
+    });
+  }
+};
+
+/*
  GET PROFILE
 */
 const getUserProfile = async (req, res) => {
 
   try {
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select('name email phone location farmSize primaryCrops language role emailVerified createdAt');
 
     if (!user) {
       return res.status(404).json({
@@ -285,8 +400,18 @@ const updateUserProfile = async (req, res) => {
       });
     }
 
+    const nextEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const changingEmail = Boolean(req.body.email && nextEmail !== user.email);
+    if (changingEmail && !isValidEmail(nextEmail)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    const requiresVerification = changingEmail && user.role === 'farmer';
+    if (requiresVerification && await User.exists({ email: nextEmail, _id: { $ne: user._id } })) {
+      return res.status(409).json({ success: false, message: 'An account already exists with this email.' });
+    }
+
     user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
+    if (changingEmail && !requiresVerification) user.email = nextEmail;
     user.phone = req.body.phone || user.phone;
     user.location = req.body.location?.trim() || user.location;
 
@@ -311,6 +436,16 @@ const updateUserProfile = async (req, res) => {
     }
 
     const updatedUser = await user.save();
+    let verification = {};
+    if (requiresVerification) {
+      let verificationEmailSent = false;
+      try {
+        verificationEmailSent = await startEmailVerification(updatedUser, nextEmail);
+      } catch (error) {
+        logDeliveryFailure(error);
+      }
+      verification = { verificationRequired: true, verificationEmailSent };
+    }
 
     res.json({
       success: true,
@@ -324,7 +459,7 @@ const updateUserProfile = async (req, res) => {
         primaryCrops: updatedUser.primaryCrops,
         language: updatedUser.language,
         role: updatedUser.role,
-        subscription: formatSubscription(updatedUser.subscription),
+        ...verification,
         token: generateToken(updatedUser._id)
       }
     });
@@ -345,6 +480,8 @@ module.exports = {
   registerUser,
   loginUser,
   loginAdmin,
+  requestPasswordReset,
+  resetPassword,
   getUserProfile,
   updateUserProfile
 };

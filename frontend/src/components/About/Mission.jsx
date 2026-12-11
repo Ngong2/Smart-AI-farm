@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { FaHeart, FaLeaf, FaUsers, FaGlobeAfrica } from "react-icons/fa";
 
 const values = [
@@ -27,7 +27,7 @@ const Mission = () => {
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           
           {/* Left Content */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: -60 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
@@ -78,10 +78,10 @@ const Mission = () => {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* Right Image Section */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: 60 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
@@ -89,7 +89,7 @@ const Mission = () => {
             className="relative"
           >
             <img
-              src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1740&q=80"
+              src="/media/irrigated-field.jpg"
               alt="Smart agriculture field with drone monitoring crops"
               className="rounded-3xl shadow-2xl object-cover w-full h-full"
             />
@@ -101,7 +101,7 @@ const Mission = () => {
                 Advancing Smart Farming
               </p>
             </div>
-          </motion.div>
+          </Motion.div>
 
         </div>
       </div>

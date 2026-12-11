@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { PLANT_PARTS, ISSUE_TYPES } = require('../utils/cropAssessment');
 
 const cropAnalysisSchema = new mongoose.Schema({
   userId: {
@@ -8,8 +9,9 @@ const cropAnalysisSchema = new mongoose.Schema({
   },
   imageUrl: {
     type: String,
-    required: true
+    required() { return this.source !== 'import'; }
   },
+  source: { type: String, enum: ['import'], immutable: true },
   imageKitId: {
     type: String
   },
@@ -17,13 +19,16 @@ const cropAnalysisSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  plantPart: { type: String, enum: PLANT_PARTS },
+  issueType: { type: String, enum: ISSUE_TYPES },
+  observations: { type: String, maxlength: 1200 },
   detectedDisease: {
     type: String,
     required: true
   },
   severity: {
     type: String,
-    enum: ['Low', 'Medium', 'High'],
+    enum: ['Low', 'Medium', 'High', 'None'],
     required: true
   },
   confidence: {
@@ -34,7 +39,8 @@ const cropAnalysisSchema = new mongoose.Schema({
   recommendation: {
     treatment: String,
     prevention: String,
-    organicMethods: String
+    organicMethods: String,
+    yieldProtection: { type: String, maxlength: 1200 }
   },
   location: {
     type: String

@@ -1,244 +1,92 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  FaHistory, 
-  FaLeaf, 
-  FaExclamationTriangle,
-  FaCalendarAlt,
-  FaSearch,
-  FaFilter,
-  FaEye
-} from 'react-icons/fa';
-import { cropAPI } from '../../services/api';
-import toast from 'react-hot-toast';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FiActivity, FiCamera, FiChevronDown, FiImage } from 'react-icons/fi';
+import { cropAPI } from '../../services/api';
+import { ToolEmpty, ToolHeader } from '../Dashboard/FarmerToolParts';
+import { Feedback, Pagination, Panel } from '../Dashboard/WorkspaceParts';
+import { formatDate, useWorkspaceData } from '../Dashboard/workspaceData';
+import CropReport from './CropReport';
+import cropFinding, { cropParts } from './cropFinding';
 
-const CropHistory = () => {
-  const [analyses, setAnalyses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+const pageSize = 6;
 
-  useEffect(() => {
-    fetchHistory();
-  }, [currentPage]);
-
-  const fetchHistory = async () => {
-    setLoading(true);
-    try {
-      const response = await cropAPI.getHistory(currentPage);
-      const history = Array.isArray(response?.data)
-        ? response.data
-        : response?.data?.analyses || [];
-
-      setAnalyses(history);
-      setTotalPages(response?.data?.pagination?.totalPages || 1);
-    } catch (error) {
-      console.error('Error fetching history:', error);
-      toast.error('Failed to load history');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredAnalyses = analyses.filter(analysis => {
-    const matchesSearch = analysis.cropType?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         analysis.detectedDisease?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (filter === 'all') return matchesSearch;
-    if (filter === 'healthy') return matchesSearch && analysis.detectedDisease === 'Healthy';
-    if (filter === 'diseased') return matchesSearch && analysis.detectedDisease !== 'Healthy';
-    
-    return matchesSearch;
-  });
-
-  const getStatusColor = (disease) => {
-    return disease === 'Healthy' ? 'green' : 'red';
-  };
+function HistoryEntry({ report }) {
+  const [imageError, setImageError] = useState(false);
+  const finding = cropFinding(report);
 
   return (
-    <div className="max-w-6xl mx-auto py-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
-      >
-        <h1 className="text-4xl font-bold text-gray-900 mb-4 flex items-center">
-          <FaHistory className="mr-4 text-primary-600" />
-          Crop Analysis History
-        </h1>
-        <p className="text-xl text-gray-600">
-          Track and review all your past crop disease analyses
-        </p>
-      </motion.div>
+    <li className="farmer-history-entry">
+      <details className="farmer-tool-disclosure">
+        <summary>
+          <span className="farmer-history-photo">
+            {report.imageUrl && !imageError
+              ? <img src={report.imageUrl} alt="" loading="lazy" onError={() => setImageError(true)} />
+              : <FiImage aria-hidden="true" />}
+          </span>
+          <span className="farmer-history-title">
+            <strong>{report.cropType || 'Unknown crop'}</strong>
+            <span>{[cropParts[report.plantPart], formatDate(report.createdAt)].filter(Boolean).join(' · ')}</span>
+            <span className="farmer-crop-tag" data-status={finding.status}>{finding.label}</span>
+          </span>
+          <FiChevronDown aria-hidden="true" />
+        </summary>
+        <div className="farmer-history-report"><CropReport report={report} /></div>
+      </details>
+    </li>
+  );
+}
 
-      {/* Search and Filter Bar */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="bg-white rounded-xl shadow-md p-6 mb-8"
-      >
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by crop type or disease..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="input-field pl-10"
-            />
-          </div>
-          <div className="flex items-center space-x-2">
-            <FaFilter className="text-gray-400" />
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className="input-field py-2"
-            >
-              <option value="all">All Analyses</option>
-              <option value="healthy">Healthy Only</option>
-              <option value="diseased">Diseased Only</option>
-            </select>
-          </div>
+export default function CropHistory() {
+  const { data, loading, error, reload } = useWorkspaceData(cropAPI.getHistory);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const reports = Array.isArray(data) ? data : data?.analyses || [];
+  const query = search.trim().toLowerCase();
+  const filtered = reports.filter((report) => {
+    const finding = cropFinding(report);
+    const searchable = [report.cropType, cropParts[report.plantPart], report.detectedDisease, finding.label, report.observations].join(' ').toLowerCase();
+    return (!filter || finding.status === filter) && searchable.includes(query);
+  });
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const first = (currentPage - 1) * pageSize;
+  const visible = filtered.slice(first, first + pageSize);
+
+  return (
+    <div className="workspace-page" aria-busy={loading}>
+      <ToolHeader
+        title="Crop history"
+        description="Search your saved crop checks and open any report to review its findings."
+        image="/media/field-team.jpg"
+        action={<Link to="/crop/detect" className="workspace-button workspace-warm"><FiCamera aria-hidden="true" /> New crop check</Link>}
+      />
+      <Panel title="Saved crop checks">
+        <div className="workspace-filter">
+          <label>Search reports<input type="search" value={search} placeholder="Crop, plant part, or finding" onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+          <label>Finding<select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
+            <option value="">All findings</option>
+            <option value="healthy">Healthy</option>
+            <option value="issue">Reported issues</option>
+            <option value="inconclusive">Inconclusive</option>
+          </select></label>
         </div>
-      </motion.div>
-
-      {/* History List */}
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="spinner" />
-        </div>
-      ) : filteredAnalyses.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center py-16 bg-white rounded-xl shadow-md"
-        >
-          <FaHistory className="text-6xl text-gray-300 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-700 mb-2">No analyses found</h3>
-          <p className="text-gray-500">
-            Start by analyzing your first crop disease
-          </p>
-          <Link to="/crop/detect" className="btn-primary inline-flex items-center mt-4">
-            <FaLeaf className="mr-2" />
-            Analyze Crop
-          </Link>
-        </motion.div>
-      ) : (
-        <div className="space-y-4">
-          {filteredAnalyses.map((analysis, index) => (
-            <motion.div
-              key={analysis._id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow"
-            >
-              <div className="flex flex-col md:flex-row">
-                {/* Image */}
-                <div className="md:w-48 h-48">
-                  <img
-                    src={analysis.imageUrl}
-                    alt={analysis.cropType}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 p-6">
-                  <div className="flex flex-wrap items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-xl font-semibold capitalize mb-1">
-                        {analysis.cropType}
-                      </h3>
-                      <div className="flex items-center space-x-4 text-sm text-gray-500">
-                        <span className="flex items-center">
-                          <FaCalendarAlt className="mr-1" />
-                          {new Date(analysis.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold
-                      ${analysis.detectedDisease === 'Healthy' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'}`}
-                    >
-                      {analysis.detectedDisease === 'Healthy' ? (
-                        <>Healthy</>
-                      ) : (
-                        <>
-                          <FaExclamationTriangle className="mr-1" />
-                          {analysis.detectedDisease}
-                        </>
-                      )}
-                    </span>
-                  </div>
-
-                  {analysis.detectedDisease !== 'Healthy' && (
-                    <div className="mb-4">
-                      <div className="flex items-center mb-2">
-                        <span className="text-sm text-gray-600 mr-2">Severity:</span>
-                        <div className="flex-1 max-w-xs h-2 bg-gray-200 rounded-full">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              analysis.severity === 'Low' ? 'w-1/3 bg-yellow-500' :
-                              analysis.severity === 'Medium' ? 'w-2/3 bg-orange-500' :
-                              'w-full bg-red-500'
-                            }`}
-                          />
-                        </div>
-                        <span className="ml-2 text-sm font-medium">{analysis.severity}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center">
-                    <p className="text-sm text-gray-600 line-clamp-2 flex-1 mr-4">
-                      {analysis.recommendation?.treatment || 'No treatment data'}
-                    </p>
-                    <Link
-                      to={`/crop/${analysis._id}`}
-                      className="flex items-center text-primary-600 hover:text-primary-700 font-medium"
-                    >
-                      <FaEye className="mr-1" />
-                      View Details
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex justify-center mt-8 space-x-2">
-              <button
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-4 py-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                Previous
-              </button>
-              <span className="px-4 py-2">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+        {loading || error ? <Feedback loading={loading} error={error} onRetry={reload} /> : visible.length ? (
+          <>
+            <p className="workspace-text mb-3" aria-live="polite">Showing {first + 1}–{first + visible.length} of {filtered.length} {filtered.length === 1 ? 'report' : 'reports'}</p>
+            <ul className="farmer-history-grid">
+              {visible.map((report) => <HistoryEntry key={report._id} report={report} />)}
+            </ul>
+            <Pagination page={currentPage} hasMore={currentPage < pageCount} onChange={setPage} />
+          </>
+        ) : (
+          <ToolEmpty
+            icon={FiActivity}
+            title={reports.length ? 'No matching reports' : 'No crop checks yet'}
+            description={reports.length ? 'Try a different search or finding.' : 'Run your first crop check to start a history.'}
+          />
+        )}
+      </Panel>
     </div>
   );
-};
-
-export default CropHistory;
+}

@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { FaChartLine, FaWater, FaTree, FaUsers, FaSeedling, FaTractor } from "react-icons/fa";
 
 const impacts = [
@@ -11,7 +11,7 @@ const impacts = [
     stat: "+40%",
     color: "text-green-600",
     bgColor: "bg-green-100",
-    image: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=800&auto=format&fit=crop"
+    image: "/media/field-check.jpg"
   },
   {
     icon: FaWater,
@@ -21,7 +21,7 @@ const impacts = [
     stat: "1M+ L",
     color: "text-blue-600",
     bgColor: "bg-blue-100",
-    image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=800&auto=format&fit=crop"
+    image: "/media/irrigated-field.jpg"
   },
   {
     icon: FaTree,
@@ -31,7 +31,7 @@ const impacts = [
     stat: "-60%",
     color: "text-emerald-600",
     bgColor: "bg-emerald-100",
-    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&auto=format&fit=crop"
+    image: "/media/field-team.jpg"
   },
   {
     icon: FaUsers,
@@ -41,17 +41,17 @@ const impacts = [
     stat: "500+",
     color: "text-purple-600",
     bgColor: "bg-purple-100",
-    image: "https://images.unsplash.com/photo-1592982537447-6f2a6a0c7b0b?w=800&auto=format&fit=crop"
+    image: "/media/farmers-market.jpg"
   },
 ];
 
 const Impact = () => {
   // Multiple fallback images in case primary images fail
   const fallbackImages = [
-    "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=800&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=800&auto=format&fit=crop",
-    "https://images.unsplash.com/photo-1592982537447-6f2a6a0c7b0b?w=800&auto=format&fit=crop"
+    "/media/field-check.jpg",
+    "/media/irrigated-field.jpg",
+    "/media/farmers-market.jpg",
+    "/media/farmers-market.jpg"
   ];
 
   const handleImageError = (e) => {
@@ -61,7 +61,7 @@ const Impact = () => {
     
     // If that also fails, use a data URI placeholder
     e.target.onerror = () => {
-      e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600' viewBox='0 0 800 600'%3E%3Crect width='800' height='600' fill='%234CAF50' opacity='0.2'/%3E%3Ctext x='400' y='300' font-family='Arial' font-size='24' fill='%23333' text-anchor='middle'%3E SMART FARM Agriculture %3C/text%3E%3C/svg%3E";
+      e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600' viewBox='0 0 800 600'%3E%3Crect width='800' height='600' fill='%234CAF50' opacity='0.2'/%3E%3Ctext x='400' y='300' font-family='Arial' font-size='24' fill='%23333' text-anchor='middle'%3E Smart Farm AI %3C/text%3E%3C/svg%3E";
     };
   };
 
@@ -80,7 +80,7 @@ const Impact = () => {
       <div className="container mx-auto px-6 lg:px-12 relative z-10">
 
         {/* Header */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -98,14 +98,14 @@ const Impact = () => {
             Data-driven results demonstrating how AI is transforming farming
             productivity, sustainability, and rural livelihoods across Kenya.
           </p>
-        </motion.div>
+        </Motion.div>
 
         {/* Impact Cards */}
         <div className="grid md:grid-cols-2 gap-10 mb-24">
           {impacts.map((impact, index) => {
             const Icon = impact.icon;
             return (
-              <motion.div
+              <Motion.div
                 key={index}
                 initial={{ opacity: 0, y: 40 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -142,7 +142,7 @@ const Impact = () => {
                     {impact.description}
                   </p>
                 </div>
-              </motion.div>
+              </Motion.div>
             );
           })}
         </div>
@@ -151,7 +151,7 @@ const Impact = () => {
         <div className="grid lg:grid-cols-2 gap-16 items-center mb-24">
           
           {/* Strategy Text */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: -40 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
@@ -190,10 +190,10 @@ const Impact = () => {
                 <div className="text-xs text-gray-500">Success Rate</div>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* Strategy Image */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: 40 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
@@ -202,7 +202,7 @@ const Impact = () => {
           >
             <div className="relative rounded-3xl overflow-hidden shadow-2xl">
               <img
-                src="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=1600&auto=format&fit=crop"
+                src="/media/field-check.jpg"
                 alt="Farmers working together in Turkana"
                 onError={handleImageError}
                 className="w-full h-[400px] object-cover"
@@ -220,11 +220,11 @@ const Impact = () => {
             {/* Decorative Elements */}
             <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-green-500 rounded-full opacity-20 blur-2xl"></div>
             <div className="absolute -top-4 -left-4 w-32 h-32 bg-yellow-500 rounded-full opacity-20 blur-2xl"></div>
-          </motion.div>
+          </Motion.div>
         </div>
 
         {/* Success Stories */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -283,7 +283,7 @@ const Impact = () => {
               <div className="text-green-200 text-sm">Counties</div>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import CountUp from 'react-countup';
 
@@ -39,7 +39,7 @@ const Stats = () => {
       <div className="relative container mx-auto px-6 lg:px-10">
         <div ref={ref} className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4">
           {stats.map((stat, index) => (
-            <motion.div
+            <Motion.div
               key={index}
               initial={{ opacity: 0, y: 24 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -71,7 +71,7 @@ const Stats = () => {
               <div className="relative z-10 text-sm md:text-base font-medium text-emerald-200/70 leading-snug">
                 {stat.label}
               </div>
-            </motion.div>
+            </Motion.div>
           ))}
         </div>
       </div>

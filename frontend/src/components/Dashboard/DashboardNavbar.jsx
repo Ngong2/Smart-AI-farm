@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FaBell, FaSeedling, FaSignOutAlt, FaUserCircle } from 'react-icons/fa';
 
-const DashboardNavbar = ({ title = 'SMART FARM Dashboard', subtitle = 'Private dashboard' }) => {
+const DashboardNavbar = ({ title = 'Smart Farm AI Dashboard', subtitle = 'Private dashboard' }) => {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 

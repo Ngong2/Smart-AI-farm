@@ -1,28 +1,18 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import {
-  FaArrowLeft,
-  FaArrowRight,
-  FaEnvelope,
-  FaEye,
-  FaEyeSlash,
-  FaLeaf,
-  FaLock,
-  FaMapMarkerAlt,
-  FaPhone,
-  FaSeedling,
-  FaUser,
-} from 'react-icons/fa';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
+import AuthLayout, { AuthField, AuthNotice } from './AuthLayout';
 
 const cropOptions = ['Maize', 'Sorghum', 'Beans', 'Vegetables', 'Cassava', 'Millet'];
 
 const Register = () => {
   const navigate = useNavigate();
-  const [showPassword, setShowPassword] = useState(false);
+  const { state } = useLocation();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [step, setStep] = useState(1);
+  const [showPasswordMismatch, setShowPasswordMismatch] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -31,7 +21,9 @@ const Register = () => {
     farmSize: '',
     primaryCrops: [],
     password: '',
+    confirmPassword: '',
   });
+  const passwordMismatch = showPasswordMismatch && formData.password !== formData.confirmPassword;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -52,208 +44,147 @@ const Register = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
+    setError('');
 
     if (step === 1) {
+      if (formData.password !== formData.confirmPassword) {
+        setShowPasswordMismatch(true);
+        event.currentTarget.elements.confirmPassword.focus();
+        return;
+      }
+      setShowPasswordMismatch(false);
       setStep(2);
       return;
     }
 
     if (formData.primaryCrops.length === 0) {
-      toast.error('Please select at least one crop');
+      setError('Select at least one crop.');
       return;
     }
 
     setLoading(true);
 
+    const email = formData.email.trim().toLowerCase();
     try {
-      const data = await authAPI.register({
+      const response = await authAPI.register({
         name: formData.name.trim(),
-        email: formData.email.trim().toLowerCase(),
-        phone: formData.phone ? formData.phone.trim() : undefined,
+        email,
+        phone: formData.phone.trim() || undefined,
         location: formData.location.trim(),
         farmSize: formData.farmSize ? parseFloat(formData.farmSize) : undefined,
         primaryCrops: formData.primaryCrops,
         password: formData.password,
       });
 
-      if (data?.success) {
-        toast.success('Account created successfully!');
-        setTimeout(() => navigate('/login', { replace: true }), 1200);
-      } else {
-        toast.error(data?.message || 'Registration failed');
-      }
+      navigate('/verify-email', {
+        replace: true,
+        state: { email: response.data.email, verificationEmailSent: response.data.verificationEmailSent, from: state?.from }
+      });
     } catch (error) {
-      console.error('Registration error:', error);
-      toast.error(error?.response?.data?.message || 'Registration failed. Please try again.');
+      const failure = error.response?.data;
+      if (failure?.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        navigate('/verify-email', { replace: true, state: { email, from: state?.from } });
+        return;
+      }
+      setError(failure?.message || failure?.errors?.[0]?.msg || 'Could not create your account. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative isolate bg-[#dfe7dc] px-3 pb-6 sm:px-6 lg:px-8">
-      <img
-        src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1600&q=80"
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 -z-20 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 -z-10 bg-green-950/64 backdrop-blur-[1px]" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[#12381e]/95 via-[#2f7044]/45 to-[#12381e]/60" />
+    <AuthLayout
+      title="Create your account"
+      description="Set up your farmer profile with Smart Farm AI."
+      panelClassName="auth-panel-register"
+      photo="/media/farmers-market.jpg"
+    >
+      <ol className="auth-register-steps" aria-label="Registration progress">
+        <li aria-current={step === 1 ? 'step' : undefined}><span>1</span> Profile</li>
+        <li aria-current={step === 2 ? 'step' : undefined}><span>2</span> Crops</li>
+      </ol>
 
-      <div className="mx-auto grid min-h-[calc(100vh-7rem)] max-w-7xl items-center gap-8 rounded-[28px] px-4 py-28 sm:px-8 lg:grid-cols-[1.12fr_0.88fr] lg:px-12">
-        <section className="flex items-center justify-center">
-          <div className="w-full max-w-2xl rounded-[24px] border border-white/20 bg-white/15 p-6 text-white shadow-2xl shadow-green-950/25 backdrop-blur-md sm:p-8">
-            <span className="mb-7 inline-flex rounded-full bg-[#dfff67] px-4 py-2 text-xs font-black uppercase text-[#12381e]">
-              Sign up
-            </span>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h1 className="text-4xl font-black text-white">Join SMART FARM</h1>
-                <p className="mt-3 text-sm leading-6 text-white/70">
-                  Create your farmer profile and start using AI-powered farm guidance.
+      <form onSubmit={handleSubmit} className="auth-form" aria-busy={loading}>
+        {step === 1 ? (
+          <div className="auth-register-fields">
+            <AuthField label="Full name" name="name" autoComplete="name" maxLength={50} value={formData.name} onChange={handleChange} required />
+            <div className="auth-field-with-hint">
+              <AuthField label="Email address" name="email" type="email" autoComplete="username" aria-describedby="registration-email-hint" value={formData.email} onChange={handleChange} required />
+              <p id="registration-email-hint" className="auth-field-hint">We’ll send a 6-digit verification code to this address.</p>
+            </div>
+            <AuthField label="Phone (optional)" name="phone" type="tel" autoComplete="tel" value={formData.phone} onChange={handleChange} />
+            <div className="auth-field">
+              <label htmlFor="registration-location">Location</label>
+              <select id="registration-location" name="location" value={formData.location} onChange={handleChange} required>
+                <option value="">Choose your location</option>
+                {['Kakuma', 'Lodwar', 'Turkana', 'Other'].map((location) => <option value={location} key={location}>{location}</option>)}
+              </select>
+            </div>
+            <div className="col-span-full">
+              <AuthField label="Farm size (acres, optional)" name="farmSize" type="number" min="0.1" step="0.01" value={formData.farmSize} onChange={handleChange} />
+            </div>
+            <div className="auth-field-with-hint">
+              <AuthField label="Password" name="password" type="password" autoComplete="new-password" minLength={6} aria-describedby="registration-password-hint" value={formData.password} onChange={handleChange} required />
+              <p id="registration-password-hint" className="auth-field-hint">Use at least 6 characters.</p>
+            </div>
+            <div className="auth-field-with-hint">
+              <AuthField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password"
+                value={formData.confirmPassword} onChange={handleChange} required aria-invalid={passwordMismatch || undefined}
+                aria-describedby={passwordMismatch ? 'registration-password-mismatch' : undefined} />
+              {passwordMismatch && (
+                <p id="registration-password-mismatch" className="text-sm text-red-800" role="alert">
+                  Passwords don’t match.
                 </p>
-              </div>
-              <div className="flex h-11 w-fit overflow-hidden rounded-full border border-white/20 bg-white/10 text-xs font-black">
-                <span className={`px-4 py-3 ${step === 1 ? 'bg-[#dfff67] text-[#12381e]' : 'text-white/65'}`}>Profile</span>
-                <span className={`px-4 py-3 ${step === 2 ? 'bg-[#dfff67] text-[#12381e]' : 'text-white/65'}`}>Crops</span>
-              </div>
+              )}
             </div>
-
-            <form onSubmit={handleSubmit} className="mt-8 grid gap-5">
-              {step === 1 && (
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <InputField icon={<FaUser />} label="Full name" name="name" value={formData.name} onChange={handleChange} placeholder="John Ekai" required />
-                  <InputField icon={<FaEnvelope />} label="Email" name="email" type="email" value={formData.email} onChange={handleChange} placeholder="farmer@email.com" required />
-                  <InputField icon={<FaPhone />} label="Phone optional" name="phone" value={formData.phone} onChange={handleChange} placeholder="254700000000" />
-                  <InputField icon={<FaMapMarkerAlt />} label="Location" name="location" value={formData.location} onChange={handleChange} placeholder="Kakuma" required />
-                  <InputField label="Farm size optional" name="farmSize" type="number" step="0.01" value={formData.farmSize} onChange={handleChange} placeholder="2.5 acres" />
-                  <PasswordField showPassword={showPassword} setShowPassword={setShowPassword} value={formData.password} onChange={handleChange} />
-                </div>
-              )}
-
-              {step === 2 && (
-                <div>
-                  <h2 className="text-xl font-black text-white">Select your primary crops</h2>
-                  <p className="mt-2 text-sm text-white/70">Choose at least one crop so advice can be more relevant.</p>
-                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                    {cropOptions.map((crop) => {
-                      const selected = formData.primaryCrops.includes(crop);
-                      return (
-                        <button
-                          key={crop}
-                          type="button"
-                          onClick={() => handleCropToggle(crop)}
-                          className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-4 text-sm font-black transition ${
-                            selected
-                              ? 'border-[#37794d] bg-[#dfff67] text-[#12381e]'
-                              : 'border-white/20 bg-white/10 text-white hover:border-[#dfff67]/60 hover:bg-white/15'
-                          }`}
-                        >
-                          <FaSeedling />
-                          {crop}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-3 sm:flex-row">
-                {step === 2 && (
+          </div>
+        ) : (
+          <fieldset aria-describedby="registration-crop-hint">
+            <legend className="auth-register-legend">Which crops do you grow?</legend>
+            <p id="registration-crop-hint" className="auth-field-hint">Select at least one crop.</p>
+            <div className="auth-register-crops">
+              {cropOptions.map((crop) => {
+                const selected = formData.primaryCrops.includes(crop);
+                return (
                   <button
+                    key={crop}
                     type="button"
-                    onClick={() => setStep(1)}
-                    className="inline-flex flex-1 items-center justify-center gap-3 rounded-full border border-white/25 px-5 py-3 text-sm font-black text-white transition hover:bg-white/10"
+                    className="auth-register-crop"
+                    aria-pressed={selected}
+                    disabled={loading}
+                    onClick={() => handleCropToggle(crop)}
                   >
-                    <FaArrowLeft />
-                    Back
+                    {crop} {selected && <FiCheck aria-hidden="true" />}
                   </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex flex-1 items-center justify-center gap-3 rounded-full bg-[#dfff67] px-5 py-3 text-sm font-black text-[#12381e] transition hover:bg-[#edff8b] disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  {loading ? 'Creating...' : step === 1 ? 'Next' : 'Create account'}
-                  {!loading && <FaArrowRight />}
-                </button>
-              </div>
-            </form>
-
-            <p className="mt-7 text-center text-sm text-white/70">
-              Already have an account?{' '}
-              <Link to="/login" className="font-black text-[#dfff67] hover:text-[#edff8b]">
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </section>
-
-        <section className="hidden text-white lg:block">
-          <div className="rounded-[24px] border border-white/15 bg-white/10 p-8 shadow-2xl shadow-green-950/25 backdrop-blur-md">
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-              <FaLeaf />
+                );
+              })}
             </div>
-            <h2 className="max-w-md text-5xl font-black leading-[0.96]">
-              Better advice starts with your farm profile
-            </h2>
-            <p className="mt-5 max-w-md text-sm leading-6 text-white/75">
-              Crop type, location, and farm size help SMART FARM deliver more useful recommendations.
-            </p>
-            <div className="mt-8 grid gap-3">
-              {['Personalized crop advice', 'Weather-aware planning', 'Soil and record tracking'].map((item) => (
-                <div key={item} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/10 p-4 text-sm font-black">
-                  <FaSeedling className="text-[#dfff67]" />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
+          </fieldset>
+        )}
+
+        {error && <AuthNotice>{error}</AuthNotice>}
+        <div className="auth-register-actions">
+          {step === 2 && (
+            <button
+              type="button"
+              className="auth-register-back"
+              disabled={loading}
+              onClick={() => { setError(''); setStep(1); }}
+            >
+              <FiArrowLeft aria-hidden="true" /> Back
+            </button>
+          )}
+          <button className="auth-primary" type="submit" disabled={loading}>
+            {loading ? 'Creating account…' : step === 1 ? 'Continue' : 'Create account'}
+            {!loading && <FiArrowRight aria-hidden="true" />}
+          </button>
+        </div>
+      </form>
+
+      <p className="auth-footer">Already have an account? <Link className="auth-link" to="/login" state={{ from: state?.from }}>Sign in</Link></p>
+    </AuthLayout>
   );
 };
-
-const inputClass =
-  'w-full rounded-lg border border-white/20 bg-white/90 py-3 pl-11 pr-4 font-medium text-[#18361f] outline-none transition placeholder:text-stone-400 focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60';
-
-const InputField = ({ icon, label, ...props }) => (
-  <label className="grid gap-2 text-sm font-bold text-white">
-    {label}
-    <span className="relative">
-      {icon && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#37794d]">{icon}</span>}
-      <input {...props} className={icon ? inputClass : inputClass.replace('pl-11', 'pl-4')} />
-    </span>
-  </label>
-);
-
-const PasswordField = ({ showPassword, setShowPassword, value, onChange }) => (
-  <label className="grid gap-2 text-sm font-bold text-white">
-    Password
-    <span className="relative">
-      <FaLock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#37794d]" />
-      <input
-        type={showPassword ? 'text' : 'password'}
-        name="password"
-        minLength={6}
-        value={value}
-        onChange={onChange}
-        required
-        placeholder="Create a password"
-        className="w-full rounded-lg border border-white/20 bg-white/90 py-3 pl-11 pr-12 font-medium text-[#18361f] outline-none transition placeholder:text-stone-400 focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60"
-      />
-      <button
-        type="button"
-        onClick={() => setShowPassword((current) => !current)}
-        className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 transition hover:text-[#37794d]"
-        aria-label={showPassword ? 'Hide password' : 'Show password'}
-      >
-        {showPassword ? <FaEyeSlash /> : <FaEye />}
-      </button>
-    </span>
-  </label>
-);
 
 export default Register;

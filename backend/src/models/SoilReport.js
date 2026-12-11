@@ -22,22 +22,35 @@ soilColor:String,
 
 previousCrop:String,
 
+fieldObservations:String,
+
+photoReportId:{type:mongoose.Schema.Types.ObjectId,ref:'SoilReport'},
+
+waterSupply:String,
+
+measuredPh:{type:Number,min:0,max:14},
+
 analysis:{
 fertility:String,
 organicMatter:String,
 nutrientDeficiency:String,
-phLevel:String
+phLevel:String,
+summary:String,
+photoObservations:[String],
+findings:[{_id:false,issue:String,evidence:String,recommendation:String,verification:String}]
 },
 
 suggestions:{
 fertilizers:[String],
 compostMethods:[String],
 cropRotation:[String],
+cropMatches:[{_id:false,crop:String,reason:String}],
 waterRetention:[String],
 improvementSteps:[String]
 },
 
-imageUrl:String
+imageUrl:String,
+source:{type:String,enum:['import'],immutable:true}
 
 },{
 timestamps:true

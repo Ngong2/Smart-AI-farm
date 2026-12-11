@@ -1,6 +1,7 @@
 const CropAnalysis = require('../models/CropAnalysis');
 const { getGeminiModel } = require('../config/gemini');
 const ImageKit = require('imagekit');
+const { readScanHints, buildAssessmentPrompt, normalizeAssessment } = require('../utils/cropAssessment');
 
 const imagekit = new ImageKit({
   publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
@@ -8,98 +9,6 @@ const imagekit = new ImageKit({
   urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT
 });
 
-const SUPPORTED_CROPS = [
-  'maize', 'sorghum', 'beans', 'tomato', 'potato',
-  'onion', 'cabbage', 'kale', 'spinach', 'vegetables'
-];
-
-const CROP_DISEASES = {
-  maize:      ['Maize Streak Virus', 'Northern Leaf Blight', 'Gray Leaf Spot', 'Common Rust', 'Healthy'],
-  sorghum:    ['Anthracnose', 'Leaf Blight', 'Smut', 'Rust', 'Healthy'],
-  beans:      ['Bean Rust', 'Angular Leaf Spot', 'Anthracnose', 'Bacterial Blight', 'Healthy'],
-  tomato:     ['Early Blight', 'Late Blight', 'Leaf Curl Virus', 'Bacterial Spot', 'Healthy'],
-  potato:     ['Late Blight', 'Early Blight', 'Black Scurf', 'Bacterial Wilt', 'Healthy'],
-  onion:      ['Purple Blotch', 'Downy Mildew', 'White Rot', 'Healthy'],
-  cabbage:    ['Black Rot', 'Downy Mildew', 'Clubroot', 'Healthy'],
-  kale:       ['Leaf Spot', 'Downy Mildew', 'Black Rot', 'Healthy'],
-  spinach:    ['Downy Mildew', 'Leaf Spot', 'Healthy'],
-  vegetables: ['Leaf Spot', 'Blight', 'Mildew', 'Rust', 'Healthy']
-};
-
-// Build the disease reference block dynamically
-const buildDiseaseReference = () =>
-  Object.entries(CROP_DISEASES)
-    .map(([crop, diseases]) => `  - ${crop}: ${diseases.join(', ')}`)
-    .join('\n');
-
-// ─────────────────────────────────────────────
-// PROFESSIONAL PROMPT — structured, grounded, strict output
-// ─────────────────────────────────────────────
-const buildAnalysisPrompt = () => `
-You are an expert agricultural plant pathologist assisting smallholder farmers in Turkana County, Kenya.
-
-Analyze the crop image provided and return a diagnosis using ONLY the options listed below.
-
-──────────────────────────────
-STEP 1 — IDENTIFY THE CROP
-──────────────────────────────
-Choose ONE crop type from this list (lowercase):
-${SUPPORTED_CROPS.join(', ')}
-
-If the image does not show a crop from this list, set cropType to "unknown".
-
-──────────────────────────────
-STEP 2 — IDENTIFY THE DISEASE
-──────────────────────────────
-Match the visible symptoms to a known disease for the identified crop:
-
-${buildDiseaseReference()}
-
-If the crop appears healthy with no visible symptoms, set disease to "Healthy".
-If the image is unclear or unrecognizable, set disease to "unknown".
-
-──────────────────────────────
-STEP 3 — ASSESS SEVERITY
-──────────────────────────────
-Rate disease severity as one of: Low | Medium | High
-- Low: Early signs, <25% of plant affected
-- Medium: Moderate spread, 25–60% affected
-- High: Severe damage, >60% affected or systemic infection
-If disease is "Healthy", set severity to "None".
-
-──────────────────────────────
-STEP 4 — TREATMENT
-──────────────────────────────
-Provide 2–3 specific, actionable treatment steps using:
-- Locally available inputs in Turkana (e.g., wood ash, neem, soap spray)
-- Affordable or government-subsidized agrochemicals if necessary
-- Practical actions a subsistence farmer can take immediately
-
-──────────────────────────────
-STEP 5 — PREVENTION
-──────────────────────────────
-Provide 2–3 prevention tips relevant to Turkana's semi-arid climate:
-- Focus on cultural practices, resistant varieties, and water management
-- Keep advice simple and implementable without specialist equipment
-
-──────────────────────────────
-OUTPUT FORMAT — STRICT JSON ONLY
-──────────────────────────────
-Respond with ONLY a valid JSON object. No markdown. No explanation. No code fences.
-
-{
-  "cropType": "<crop from list or 'unknown'>",
-  "disease": "<disease name or 'Healthy' or 'unknown'>",
-  "severity": "<Low | Medium | High | None>",
-  "treatment": "<concise treatment steps as a single string>",
-  "prevention": "<concise prevention tips as a single string>"
-}
-`.trim();
-
-// ─────────────────────────────────────────────
-// CONTROLLER: Analyze crop disease from image
-// POST /api/crop/analyze  —  Private
-// ─────────────────────────────────────────────
 const analyzeCropDisease = async (req, res) => {
   try {
     if (!req.file) {
@@ -109,57 +18,53 @@ const analyzeCropDisease = async (req, res) => {
       });
     }
 
-    // Upload image to ImageKit
-    const uploadedImage = await imagekit.upload({
-      file: req.file.buffer,
-      fileName: `crop-${Date.now()}.jpg`,
-      folder: '/crop-diseases'
-    });
+    const hints = readScanHints(req.body ?? {});
+    if (!hints) {
+      return res.status(400).json({ success: false, message: 'Choose a valid crop and plant part, or leave their selection on auto-detect.' });
+    }
 
-    // Build Gemini request
     const model = getGeminiModel();
-    const imageBase64 = req.file.buffer.toString('base64');
+    if (!model) {
+      return res.status(503).json({ success: false, message: 'The AI crop check is unavailable. Try again later.' });
+    }
 
-    const result = await model.generateContent([
-      buildAnalysisPrompt(),
-      {
-        inlineData: {
-          data: imageBase64,
-          mimeType: req.file.mimetype
-        }
-      }
-    ]);
-
-    const rawText = result.response.text();
-
-    // Parse JSON — strip any accidental markdown fences
     let analysis;
     try {
-      const cleaned = rawText.replace(/```json|```/gi, '').trim();
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : JSON.parse(cleaned);
-    } catch {
-      analysis = {
-        cropType: 'unknown',
-        disease: 'unknown',
-        severity: 'Medium',
-        treatment: 'Consult your local agricultural extension officer.',
-        prevention: 'Practice crop rotation and use certified seeds.'
-      };
+      const result = await model.generateContent([
+        buildAssessmentPrompt(hints),
+        { inlineData: { data: req.file.buffer.toString('base64'), mimeType: req.file.mimetype } }
+      ]);
+      const json = result.response.text().match(/\{[\s\S]*\}/)?.[0];
+      analysis = json ? JSON.parse(json) : null;
+    } catch (error) {
+      console.warn('[Crop AI] Request failed:', error.status || error.name);
+      return res.status(502).json({ success: false, message: 'The AI crop check is unavailable right now. Try again later.' });
     }
+
+    const report = normalizeAssessment(analysis, hints);
+    if (report?.unusable) {
+      return res.status(422).json({
+        success: false,
+        message: 'Use a clear photo of a supported crop. Select the crop and plant part if the affected area is hard to identify.'
+      });
+    }
+    if (!report) {
+      return res.status(502).json({ success: false, message: 'AI returned an incomplete crop report. Please try again.' });
+    }
+
+    const extension = req.file.mimetype === 'image/png' ? 'png' : 'jpg';
+    const uploadedImage = await imagekit.upload({
+      file: req.file.buffer,
+      fileName: `crop-${Date.now()}.${extension}`,
+      folder: '/crop-diseases'
+    });
 
     // Persist to database
     const cropAnalysis = await CropAnalysis.create({
       userId: req.user._id,
       imageUrl: uploadedImage.url,
       imageKitId: uploadedImage.fileId,
-      cropType: analysis.cropType || 'unknown',
-      detectedDisease: analysis.disease || 'unknown',
-      severity: analysis.severity || 'Medium',
-      recommendation: {
-        treatment: analysis.treatment,
-        prevention: analysis.prevention
-      },
+      ...report,
       location: req.user.location
     });
 
@@ -193,7 +98,11 @@ const updateCropAnalysis = async (req, res) => {
     }
 
     if (req.body.cropType)       analysis.cropType = req.body.cropType;
-    if (req.body.detectedDisease) analysis.detectedDisease = req.body.detectedDisease;
+    if (req.body.detectedDisease && req.body.detectedDisease !== analysis.detectedDisease) {
+      analysis.detectedDisease = req.body.detectedDisease;
+      analysis.issueType = undefined;
+      analysis.recommendation.yieldProtection = undefined;
+    }
     if (req.body.severity)       analysis.severity = req.body.severity;
     if (req.body.treatment)      analysis.recommendation.treatment = req.body.treatment;
     if (req.body.prevention)     analysis.recommendation.prevention = req.body.prevention;

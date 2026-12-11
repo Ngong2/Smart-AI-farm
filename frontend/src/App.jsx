@@ -1,174 +1,104 @@
-import React from 'react'; 
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { AnimatePresence } from 'framer-motion';
-
-// Layout
 import Navbar from './components/Layout/Navbar';
 import Footer from './components/Layout/Footer';
-
-// Pages
 import Home from './components/Home/Home';
-import About from './components/About/About';
-import Contact from './components/Contact/Contact';
-import Services from './components/Services/Services';
-import NotFound from './components/NotFound/NotFound';
+import WorkspaceShell from './components/Dashboard/WorkspaceShell';
+import { DONATE_PATH, FARMER_DONATE_PATH, FARMER_PARTNERSHIPS_PATH, LEGACY_FARMER_PLANS_PATH, FARMER_SUPPORT_PATH, PARTNERSHIPS_PATH, getSignedInRole, publicWorkspacePath, workspaceHome } from './services/session';
 
-// Service Details
-import ServiceDetail from './components/Services/ServiceDetail';
+const About = lazy(() => import('./components/About/About'));
+const Contact = lazy(() => import('./components/Contact/Contact'));
+const Services = lazy(() => import('./components/Services/Services'));
+const ServiceDetail = lazy(() => import('./components/Services/ServiceDetail'));
+const NotFound = lazy(() => import('./components/NotFound/NotFound'));
+const Login = lazy(() => import('./components/Auth/Login'));
+const ForgotPassword = lazy(() => import('./components/Auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./components/Auth/ResetPassword'));
+const EmailVerification = lazy(() => import('./components/Auth/EmailVerification'));
+const Register = lazy(() => import('./components/Auth/Register'));
+const AdminLogin = lazy(() => import('./components/Auth/AdminLogin'));
+const Dashboard = lazy(() => import('./components/Dashboard/Dashboard'));
+const FarmerDashboard = lazy(() => import('./components/Dashboard/FarmerDashboard'));
+const CropDiseaseDetection = lazy(() => import('./components/Crop/CropDiseaseDetection'));
+const CropHistory = lazy(() => import('./components/Crop/CropHistory'));
+const WeatherAdvisory = lazy(() => import('./components/Weather/WeatherAdvisory'));
+const SoilAdvisory = lazy(() => import('./components/Soil/SoilAdvisory'));
+const Donations = lazy(() => import('./components/Donations/Donations'));
+const Partnerships = lazy(() => import('./components/Partnerships/Partnerships'));
 
-// Auth
-import Login from './components/Auth/Login';
-import Register from './components/Auth/Register';
-import AdminLogin from './components/Auth/AdminLogin';
+function PageLoading() {
+  return <p role="status" className="mx-auto max-w-6xl px-5 py-8 text-sm text-farm-muted">Loading page…</p>;
+}
 
-// Main App Pages
-import Dashboard from './components/Dashboard/Dashboard';
-import FarmerDashboard from './components/Dashboard/FarmerDashboard';
-import CropDiseaseDetection from './components/Crop/CropDiseaseDetection';
-import CropHistory from './components/Crop/CropHistory';
-import WeatherAdvisory from './components/Weather/WeatherAdvisory';
-import SoilAdvisory from './components/Soil/SoilAdvisory';
-import Subscription from './components/Subscription/Subscription';
-
-// Protected Route
-const ProtectedRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
-  if (!token) return <Navigate to="/login" />;
-  return children;
-};
-
-const AdminProtectedRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
-  let user = {};
-
-  try {
-    user = JSON.parse(localStorage.getItem('user') || '{}');
-  } catch {
-    user = {};
-  }
-
-  if (!token || user?.role !== 'admin') {
-    return <Navigate to="/Admin" replace />;
-  }
-
-  return children;
-};
-
-const Layout = () => {
-
+function WorkspaceRoute({ role }) {
   const location = useLocation();
+  const signedInRole = getSignedInRole();
+  if (!signedInRole) {
+    return <Navigate to={role === 'admin' ? '/Admin' : '/login'} replace state={{ from: location.pathname + location.search }} />;
+  }
+  if (signedInRole !== role) return <Navigate to={workspaceHome(signedInRole)} replace />;
+  return <WorkspaceShell role={role}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></WorkspaceShell>;
+}
 
-  // Routes that should NOT show Navbar/Footer
-  const dashboardRoutes = [
-    '/dashboard',
-    '/farmer-dashboard',
-    '/crop/detect',
-    '/crop/history',
-    '/weather',
-    '/soil',
-    '/Admin',
-    '/admin'
-  ];
+function PublicRoutes() {
+  const location = useLocation();
+  const role = getSignedInRole();
+  return role ? <Navigate to={publicWorkspacePath(role, location)} replace /> : <Outlet />;
+}
 
-  const hideLayout = dashboardRoutes.some(route =>
-    location.pathname.startsWith(route)
-  );
+function PublicLayout() {
+  return <div className="flex min-h-screen flex-col bg-farm-page"><Navbar /><main className="flex-1 pt-[72px]"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main><Footer /></div>;
+}
+
+function AppRoutes() {
+  const { pathname, search, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, search, hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: '#363636',
-            color: '#fff',
-          },
-          success: {
-            style: { background: '#22c55e' },
-          },
-          error: {
-            style: { background: '#ef4444' },
-          },
-        }}
-      />
-
-      {!hideLayout && <Navbar />}
-
-      <main className={`flex-grow ${!hideLayout ? 'pt-20' : ''}`}>
-        <AnimatePresence mode="wait">
-          <Routes>
-
-            {/* Public */}
+    <>
+      <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
+      <Routes>
+        <Route element={<PublicRoutes />}>
+          <Route element={<PublicLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
             <Route path="/services" element={<Services />} />
             <Route path="/services/:serviceId" element={<ServiceDetail />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<EmailVerification />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/Admin" element={<AdminLogin />} />
-            <Route path="/admin" element={<Navigate to="/Admin" replace />} />
-
-            {/* Protected */}
-            <Route path="/dashboard" element={
-              <AdminProtectedRoute>
-                <Dashboard />
-              </AdminProtectedRoute>
-            }/>
-
-            <Route path="/farmer-dashboard" element={
-              <ProtectedRoute>
-                <FarmerDashboard />
-              </ProtectedRoute>
-            }/>
-
-            <Route path="/crop/detect" element={
-              <ProtectedRoute>
-                <CropDiseaseDetection />
-              </ProtectedRoute>
-            }/>
-
-            <Route path="/crop/history" element={
-              <ProtectedRoute>
-                <CropHistory />
-              </ProtectedRoute>
-            }/>
-
-            <Route path="/weather" element={
-              <ProtectedRoute>
-                <WeatherAdvisory />
-              </ProtectedRoute>
-            }/>
-
-            <Route path="/soil" element={
-              <ProtectedRoute>
-                <SoilAdvisory />
-              </ProtectedRoute>
-            }/>
-
-            <Route path="/subscription" element={<Subscription />}/>
-
+            <Route path={DONATE_PATH} element={<Donations />} />
+            <Route path={PARTNERSHIPS_PATH} element={<Partnerships />} />
+            <Route path="/subscription" element={<Navigate to={DONATE_PATH} replace />} />
             <Route path="*" element={<NotFound />} />
-
-          </Routes>
-        </AnimatePresence>
-      </main>
-
-      {!hideLayout && <Footer />}
-
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <Router>
-      <Layout />
-    </Router>
+          </Route>
+          <Route path="/Admin" element={<Suspense fallback={<PageLoading />}><AdminLogin /></Suspense>} />
+        </Route>
+        <Route path={LEGACY_FARMER_PLANS_PATH} element={<Navigate to={getSignedInRole() === 'farmer' ? FARMER_DONATE_PATH : DONATE_PATH} replace />} />
+        <Route element={<WorkspaceRoute role="admin" />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+        <Route element={<WorkspaceRoute role="farmer" />}>
+          <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
+          <Route path={FARMER_DONATE_PATH} element={<Donations workspace />} />
+          <Route path={FARMER_PARTNERSHIPS_PATH} element={<Partnerships workspace />} />
+          <Route path={FARMER_SUPPORT_PATH} element={<Contact workspace />} />
+          <Route path="/crop/detect" element={<CropDiseaseDetection />} />
+          <Route path="/crop/history" element={<CropHistory />} />
+          <Route path="/weather" element={<WeatherAdvisory />} />
+          <Route path="/soil" element={<SoilAdvisory />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
 
-export default App;
+export default function App() {
+  return <BrowserRouter><AppRoutes /></BrowserRouter>;
+}

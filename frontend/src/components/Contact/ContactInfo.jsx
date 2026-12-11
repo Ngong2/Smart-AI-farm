@@ -1,5 +1,6 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
+import { WORK_EMAIL } from "../../utils/constants";
 import { 
   FaMapMarkerAlt, 
   FaPhone, 
@@ -14,7 +15,7 @@ const contactInfo = [
   {
     icon: FaMapMarkerAlt,
     title: "Visit Us",
-    details: ["SMART FARM Hub", "Kakuma Refugee Camp", "Turkana County, Kenya"],
+    details: ["Smart Farm AI Hub", "Kakuma Refugee Camp", "Turkana County, Kenya"],
     bgColor: "bg-green-100",
     textColor: "text-green-600"
   },
@@ -28,7 +29,7 @@ const contactInfo = [
   {
     icon: FaEnvelope,
     title: "Email Us",
-    details: ["info@smartfarm.co.ke", "support@smartfarm.co.ke"],
+    details: [WORK_EMAIL],
     bgColor: "bg-green-100",
     textColor: "text-green-600"
   },
@@ -43,7 +44,7 @@ const contactInfo = [
 
 const ContactInfo = () => {
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.6 }}
@@ -55,7 +56,7 @@ const ContactInfo = () => {
         {contactInfo.map((info, index) => {
           const Icon = info.icon;
           return (
-            <motion.div
+            <Motion.div
               key={index}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -72,7 +73,7 @@ const ContactInfo = () => {
                   <p key={i} className="text-green-700 text-sm">{detail}</p>
                 ))}
               </div>
-            </motion.div>
+            </Motion.div>
           );
         })}
       </div>
@@ -112,7 +113,7 @@ const ContactInfo = () => {
           Chat with AI Assistant
         </button>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 

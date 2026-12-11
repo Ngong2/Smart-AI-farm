@@ -49,7 +49,7 @@ const SmartFarmLogo = ({
     tech: '#558B2F'         // Olive green
   };
 
-  const LogoContent = () => (
+  const logoContent = (
     <>
       {/* Icon - Clean and professional */}
       <div className={`${selectedSize.icon} relative flex-shrink-0`}>
@@ -122,7 +122,7 @@ const SmartFarmLogo = ({
             className={`font-bold ${selectedSize.text} tracking-tight ml-0.5`}
             style={{ color: colors.secondary }}
           >
-            FARM
+            FARM AI
           </span>
         </div>
         
@@ -139,7 +139,7 @@ const SmartFarmLogo = ({
     </>
   );
 
-  const CompactLogo = () => (
+  const compactLogo = (
     <div className={`flex items-center space-x-2 ${selectedSize.container} ${className}`}>
       <div className={selectedSize.icon}>
         <svg viewBox="0 0 40 40" fill="none" className="w-full h-full">
@@ -152,7 +152,7 @@ const SmartFarmLogo = ({
     </div>
   );
 
-  const IconOnly = () => (
+  const iconOnly = (
     <div className={`${selectedSize.icon} ${className}`}>
       <svg viewBox="0 0 40 40" fill="none" className="w-full h-full">
         <circle cx="20" cy="20" r="18" fill="white" stroke={colors.primary} strokeWidth="1.5"/>
@@ -167,24 +167,24 @@ const SmartFarmLogo = ({
 
   // Render appropriate variant
   if (variant === 'icon') {
-    return <IconOnly />;
+    return iconOnly;
   }
 
   if (variant === 'compact') {
-    return <CompactLogo />;
+    return compactLogo;
   }
 
   // Full logo
   return (
     <div className={`flex items-center space-x-3 ${selectedSize.container} ${className}`}>
-      <LogoContent />
+      {logoContent}
     </div>
   );
 };
 
 // Also export a simple SVG string version for use in meta tags, etc.
 export const SmartFarmLogoSVG = `
-<svg width="180" height="60" viewBox="0 0 180 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="210" height="60" viewBox="0 0 210 60" fill="none" xmlns="http://www.w3.org/2000/svg">
   <g transform="translate(10, 10)">
     <circle cx="20" cy="20" r="18" fill="#F1F8E9" stroke="#1B5E20" strokeWidth="1.5" strokeOpacity="0.3"/>
     <path d="M20 32 L20 16" stroke="#1B5E20" strokeWidth="2.5" strokeLinecap="round"/>
@@ -194,7 +194,7 @@ export const SmartFarmLogoSVG = `
     <circle cx="20" cy="13" r="3" fill="#4CAF50" fillOpacity="0.9"/>
   </g>
   <text x="50" y="28" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#1B5E20">SMART</text>
-  <text x="120" y="28" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#2E7D32">FARM</text>
+  <text x="120" y="28" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#2E7D32">FARM AI</text>
   <text x="50" y="45" font-family="Arial, sans-serif" font-size="10" fill="#757575">Innovating Agriculture</text>
 </svg>
 `;

@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email']
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email']
   },
 
   phone: {
@@ -59,6 +59,25 @@ const userSchema = new mongoose.Schema({
     select: false
   },
 
+  passwordResetTokenHash: {
+    type: String,
+    select: false
+  },
+
+  passwordResetExpires: {
+    type: Date,
+    select: false
+  },
+
+  emailVerified: Boolean,
+  emailVerificationTarget: { type: String, select: false, index: { sparse: true } },
+  emailVerificationTokenHash: { type: String, select: false, index: { sparse: true } },
+  emailVerificationCodeHash: { type: String, select: false },
+  emailVerificationNonce: { type: String, select: false },
+  emailVerificationAttempts: { type: Number, select: false },
+  emailVerificationExpires: { type: Date, select: false },
+  emailVerificationSentAt: { type: Date, select: false },
+
   language: {
     type: String,
     default: 'en',
@@ -69,37 +88,6 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: 'farmer',
     enum: ['farmer', 'admin']
-  },
-
-  subscription: {
-    plan: {
-      type: String,
-      default: 'none',
-      enum: ['none', 'basic', 'standard', 'premium']
-    },
-    status: {
-      type: String,
-      default: 'inactive',
-      enum: ['inactive', 'active', 'expired']
-    },
-    amount: {
-      type: Number,
-      default: 0
-    },
-    currency: {
-      type: String,
-      default: 'KES'
-    },
-    startedAt: Date,
-    expiresAt: Date,
-    paymentPhone: {
-      type: String,
-      trim: true
-    },
-    reference: {
-      type: String,
-      trim: true
-    }
   },
 
   createdAt: {

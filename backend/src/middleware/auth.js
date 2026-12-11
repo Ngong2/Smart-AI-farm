@@ -19,6 +19,9 @@ const protect = async (req, res, next) => {
       if (!req.user) {
         return res.status(401).json({ success: false, message: 'User not found' });
       }
+      if (req.user.role === 'farmer' && req.user.emailVerified === false) {
+        return res.status(403).json({ success: false, code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Verify your email address before continuing.' });
+      }
 
       return next(); // ✅ proceed
     } catch (error) {

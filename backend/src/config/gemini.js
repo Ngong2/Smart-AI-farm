@@ -1,13 +1,13 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const apiKey = process.env.GEMINI_API_KEY?.trim();
+const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
-const getGeminiModel = () => {
-  return genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-};
+const getGeminiModel = () => genAI?.getGenerativeModel({
+  model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
+  generationConfig: { responseMimeType: 'application/json' }
+}, { timeout: 25000 });
 
-const getGeminiTextModel = () => {
-  return genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-};
+const getGeminiTextModel = getGeminiModel;
 
 module.exports = { getGeminiModel, getGeminiTextModel };

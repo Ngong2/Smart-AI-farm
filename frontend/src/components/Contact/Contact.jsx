@@ -1,261 +1,225 @@
-import React, { useState } from 'react';
-import toast from 'react-hot-toast';
-import {
-  FaArrowRight,
-  FaClock,
-  FaCompass,
-  FaEnvelope,
-  FaHandshake,
-  FaMapMarkerAlt,
-  FaPhoneAlt,
-  FaSeedling,
-  FaUsers,
-} from 'react-icons/fa';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { FiArrowDown, FiArrowUpRight, FiCheckCircle, FiChevronDown, FiCompass, FiMail, FiMapPin, FiSend } from 'react-icons/fi';
+import { contactAPI } from '../../services/api';
+import { FARMER_DONATE_PATH, FARMER_PARTNERSHIPS_PATH, PARTNERSHIPS_PATH, getStoredUser } from '../../services/session';
+import { WORK_EMAIL } from '../../utils/constants';
+import PageHero from '../Layout/PageHero';
+import { PageHeading } from '../Dashboard/WorkspaceParts';
 
-const heroImage =
-  'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1600&q=80';
+const office = 'Kakuma, Turkana County, Kenya';
+const officeQuery = encodeURIComponent(office);
+const emptyForm = { name: '', email: '', phone: '', gpsLocation: '', topic: 'General support', message: '' };
+const topics = ['General support', 'Farmer onboarding', 'Technical issue'];
+const fieldClass = 'min-h-11 w-full rounded-md border border-farm-line bg-white px-3 py-2.5 text-sm font-normal text-farm-ink placeholder:text-farm-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-farm-focus';
 
-const supportCards = [
-  { icon: FaUsers, title: 'Farmer support', text: 'Get help using crop diagnosis, weather advice, soil tools, and farm records.' },
-  { icon: FaHandshake, title: 'Partnerships', text: 'Discuss cooperative, NGO, institution, or extension-program collaboration.' },
-  { icon: FaClock, title: 'Response time', text: 'Most messages receive a follow-up within one working day.' },
-];
+function InputField({ label, optional, ...props }) {
+  return (
+    <label className="grid content-start gap-1.5 text-sm font-semibold">
+      <span>{label}{optional && <span className="ml-1 font-normal text-farm-muted">(optional)</span>}</span>
+      <input {...props} className={fieldClass} />
+    </label>
+  );
+}
 
-const defaultMapLocation = 'Kakuma, Turkana County, Kenya';
-
-const Contact = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    gpsLocation: '',
-    topic: 'General support',
-    message: '',
+export default function Contact({ workspace = false }) {
+  const [params] = useSearchParams();
+  const { hash } = useLocation();
+  const formRef = useRef(null);
+  const plan = params.get('plan');
+  const reference = /^(?:SF(?:[0-9a-f]{10}|[0-9a-f]{24})|SD[0-9a-f]{24})$/i.test(params.get('payment') || '') ? params.get('payment') : '';
+  const paymentTopic = reference || params.get('topic') === 'payment';
+  const partnershipPath = (workspace ? FARMER_PARTNERSHIPS_PATH : PARTNERSHIPS_PATH) + '#partnership-form';
+  const availableTopics = workspace || paymentTopic ? [...topics, 'Payment support'] : topics;
+  const [formData, setFormData] = useState(() => {
+    const profile = workspace ? getStoredUser() : null;
+    return {
+      ...emptyForm,
+      name: typeof profile?.name === 'string' ? profile.name : '',
+      email: typeof profile?.email === 'string' ? profile.email : '',
+      topic: paymentTopic ? 'Payment support' : emptyForm.topic,
+      message: reference
+        ? 'I need help with payment ' + reference + '.'
+        : ['Basic', 'Standard', 'Premium'].includes(plan) ? 'I’d like to learn more about the ' + plan + ' plan.' : '',
+    };
   });
   const [gettingLocation, setGettingLocation] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  useEffect(() => {
+    if (hash === '#contact-form') formRef.current?.scrollIntoView();
+  }, [hash]);
+
+  const handleChange = ({ target: { name, value } }) => {
     setFormData((previous) => ({ ...previous, [name]: value }));
+    setFeedback(null);
+    if (name === 'gpsLocation') setLocationMessage('');
   };
 
-  const handleSubmit = (event) => {
+  async function handleSubmit(event) {
     event.preventDefault();
-    toast.success('Message received. The SMART FARM team will contact you soon.');
-    setFormData({ name: '', email: '', phone: '', gpsLocation: '', topic: 'General support', message: '' });
-  };
+    if (submitting || gettingLocation) return;
 
-  const handleUseGps = () => {
-    if (!navigator.geolocation) {
-      toast.error('GPS location is not supported in this browser.');
+    const details = Object.fromEntries(Object.entries(formData).map(([key, value]) => [key, value.trim()]));
+    if (!details.name || !details.message) {
+      setFeedback({ type: 'error', text: 'Enter your name and a message before sending.' });
       return;
     }
 
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const response = await contactAPI.submit(details);
+      setFormData((previous) => workspace
+        ? { ...emptyForm, name: previous.name, email: previous.email, topic: previous.topic }
+        : emptyForm);
+      setLocationMessage('');
+      setFeedback({ type: 'success', text: response.message });
+    } catch (error) {
+      setFeedback({ type: 'error', text: error.response?.data?.message || 'Could not send your request. Please try again.' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleUseGps() {
+    if (!navigator.geolocation) {
+      setLocationMessage('Location access is unavailable in this browser. You can enter coordinates manually.');
+      return;
+    }
+
+    setLocationMessage('');
     setGettingLocation(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const latitude = position.coords.latitude.toFixed(6);
-        const longitude = position.coords.longitude.toFixed(6);
+      ({ coords }) => {
         setFormData((previous) => ({
           ...previous,
-          gpsLocation: `${latitude}, ${longitude}`,
+          gpsLocation: coords.latitude.toFixed(6) + ', ' + coords.longitude.toFixed(6),
         }));
+        setLocationMessage('Coordinates added to your message.');
         setGettingLocation(false);
-        toast.success('GPS location added to your message.');
       },
       () => {
+        setLocationMessage('Could not get your location. You can enter coordinates manually or leave this field blank.');
         setGettingLocation(false);
-        toast.error('Could not get GPS location. Please allow location access.');
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
-  };
+  }
 
-  const activeMapLocation = formData.gpsLocation || defaultMapLocation;
-  const mapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(activeMapLocation)}&z=13&output=embed`;
+  if (!paymentTopic && params.get('topic') === 'partnership') return <Navigate to={partnershipPath} replace />;
 
   return (
-    <div className="bg-[#dfe7dc] px-3 pb-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-[#fbfdf8] shadow-2xl shadow-green-950/10">
-        <section className="relative isolate overflow-hidden px-6 pb-12 pt-28 sm:px-10 lg:px-14">
-          <img src={heroImage} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-          <div className="absolute inset-0 -z-10 bg-green-950/60 backdrop-blur-[1px]" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[#12381e]/95 via-[#2f7044]/55 to-[#12381e]/45" />
+    <div className={workspace ? 'workspace-page' : 'bg-farm-page px-3 pb-12 sm:px-6 lg:px-8'}>
+      <div className={workspace ? 'min-w-0' : 'mx-auto max-w-7xl'}>
+        {workspace ? (
+          <PageHeading title="Support" description="Send the Smart Farm AI team a payment or account question."
+            action={<Link to={FARMER_DONATE_PATH} className="workspace-button workspace-secondary">Back to donations</Link>} />
+        ) : (
+          <PageHero
+            className="rounded-2xl"
+            image="/media/field-team.jpg"
+            title="Contact Smart Farm AI"
+            description="Ask about a farm tool, get help with your account, or discuss working with our team."
+          >
+            <a href="#contact-form" className="farm-cta">Write to us <FiArrowDown aria-hidden="true" /></a>
+          </PageHero>
+        )}
 
-          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="flex flex-col justify-center rounded-[24px] border border-white/15 bg-white/10 p-6 text-white shadow-2xl shadow-green-950/20 backdrop-blur-md sm:p-8">
-              <span className="mb-8 inline-flex w-fit rounded-full bg-[#dfff67] px-4 py-2 text-xs font-black uppercase text-[#12381e]">
-                Contact SMART FARM
-              </span>
-              <h1 className="max-w-xl text-4xl font-black leading-[0.96] sm:text-5xl lg:text-6xl">
-                Let us build better farm decisions together
-              </h1>
-              <p className="mt-7 max-w-lg text-base leading-7 text-green-50/85">
-                Reach out for farmer support, partner onboarding, demonstrations, or help using SMART FARM AI tools.
-              </p>
+        <div className={workspace ? 'mt-5 max-w-3xl' : 'mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}>
+          <form
+            id="contact-form"
+            ref={formRef}
+            aria-labelledby="contact-form-title"
+            aria-busy={submitting}
+            onSubmit={handleSubmit}
+            className="min-w-0 scroll-mt-24 rounded-xl border border-farm-line bg-white p-5 text-farm-ink sm:p-8"
+          >
+            <h2 id="contact-form-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Send a message</h2>
+            <p className="mt-2 text-sm leading-6 text-farm-muted">Use an email address where our team can reply.</p>
+            <Link to={partnershipPath} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-farm-green underline">
+              Partnership inquiry <FiArrowUpRight aria-hidden="true" />
+            </Link>
+            {workspace && <a href={'mailto:' + WORK_EMAIL} className="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-farm-green underline">
+              <FiMail className="shrink-0" aria-hidden="true" /> {WORK_EMAIL}
+            </a>}
 
-              <div className="mt-10 grid gap-4">
-                <a href="mailto:info@smartfarm.co.ke" className="flex items-center gap-4 rounded-lg border border-white/15 bg-white/10 p-4 transition hover:bg-white/15">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-                    <FaEnvelope />
-                  </span>
-                  <span>
-                    <span className="block text-xs font-black uppercase text-white/55">Email</span>
-                    <span className="font-black">info@smartfarm.co.ke</span>
-                  </span>
-                </a>
-                <a href="tel:+254700000000" className="flex items-center gap-4 rounded-lg border border-white/15 bg-white/10 p-4 transition hover:bg-white/15">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-                    <FaPhoneAlt />
-                  </span>
-                  <span>
-                    <span className="block text-xs font-black uppercase text-white/55">Phone</span>
-                    <span className="font-black">+254 700 000 000</span>
-                  </span>
-                </a>
-              </div>
-            </div>
+            <fieldset disabled={submitting} className="mt-6 grid min-w-0 gap-4 sm:grid-cols-2">
+              <InputField label="Full name" name="name" autoComplete="name" maxLength={100} value={formData.name} onChange={handleChange} required />
+              <InputField label="Email address" type="email" name="email" autoComplete="email" maxLength={254} value={formData.email} onChange={handleChange} required />
+              <label className="grid gap-1.5 text-sm font-semibold">
+                Topic
+                <select name="topic" value={formData.topic} onChange={handleChange} className={fieldClass}>
+                  {availableTopics.map((topic) => <option key={topic}>{topic}</option>)}
+                </select>
+              </label>
+              <InputField label="Phone" type="tel" name="phone" autoComplete="tel" optional maxLength={40} value={formData.phone} onChange={handleChange} />
+              <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">
+                Message
+                <textarea name="message" value={formData.message} onChange={handleChange} required maxLength={2000} rows={5} className={fieldClass + ' resize-y'} placeholder="Tell us what you need help with" />
+              </label>
 
-            <form onSubmit={handleSubmit} className="rounded-[24px] border border-white/20 bg-white/15 p-6 text-white shadow-2xl shadow-green-950/20 backdrop-blur-md sm:p-8">
-              <h2 className="text-2xl font-black">Send a message</h2>
-              <p className="mt-2 text-sm leading-6 text-white/70">
-                Share a few details and the team will follow up with the right support.
-              </p>
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <InputField label="Full name" name="name" value={formData.name} onChange={handleChange} placeholder="Your name" required />
-                <InputField label="Email address" type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" required />
-                <InputField label="Phone optional" name="phone" value={formData.phone} onChange={handleChange} placeholder="+254..." />
-                <label className="grid gap-2 text-sm font-black">
-                  GPS location optional
-                  <span className="grid gap-3 rounded-lg border border-white/20 bg-white/10 p-3">
-                    <input
-                      name="gpsLocation"
-                      value={formData.gpsLocation}
-                      onChange={handleChange}
-                      className="rounded-lg border border-white/20 bg-white/90 px-4 py-3 font-medium text-[#18361f] outline-none transition focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60"
-                      placeholder="Latitude, longitude"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleUseGps}
-                      disabled={gettingLocation}
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#dfff67] px-4 py-2.5 text-xs font-black text-[#12381e] transition hover:bg-[#edff8b] disabled:cursor-not-allowed disabled:opacity-70"
-                    >
-                      <FaCompass />
-                      {gettingLocation ? 'Getting GPS...' : 'Use my GPS location'}
-                    </button>
-                  </span>
-                </label>
-                <label className="grid gap-2 text-sm font-black">
-                  Topic
-                  <select
-                    name="topic"
-                    value={formData.topic}
-                    onChange={handleChange}
-                    className="rounded-lg border border-white/20 bg-white/90 px-4 py-3 font-medium text-[#18361f] outline-none transition focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60"
-                  >
-                    <option>General support</option>
-                    <option>Farmer onboarding</option>
-                    <option>Partnership</option>
-                    <option>Technical issue</option>
-                  </select>
-                </label>
-                <label className="grid gap-2 text-sm font-black sm:col-span-2">
-                  Message
-                  <textarea
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    rows="5"
-                    className="resize-none rounded-lg border border-white/20 bg-white/90 px-4 py-3 font-medium text-[#18361f] outline-none transition focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60"
-                    placeholder="Tell us what you need help with"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-3 rounded-full bg-[#dfff67] px-5 py-3 text-sm font-black text-[#12381e] transition hover:bg-[#edff8b] sm:col-span-2"
+              <details className="group rounded-md border border-farm-line bg-farm-surface px-3 sm:col-span-2">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2"><FiMapPin aria-hidden="true" /> Add farm location <span className="font-normal text-farm-muted">(optional)</span></span>
+                  <FiChevronDown className="shrink-0 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="grid gap-2 pb-3">
+                  <InputField label="GPS coordinates" name="gpsLocation" maxLength={80} value={formData.gpsLocation} onChange={handleChange} placeholder="Latitude, longitude" />
+                  <button type="button" onClick={handleUseGps} disabled={gettingLocation} className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md border border-farm-line bg-white px-3 py-2 text-sm font-semibold hover:bg-farm-soft disabled:opacity-60">
+                    <FiCompass aria-hidden="true" /> {gettingLocation ? 'Getting location…' : 'Use my location'}
+                  </button>
+                  {locationMessage && <p role="status" className="text-sm leading-5 text-farm-muted">{locationMessage}</p>}
+                </div>
+              </details>
+
+              {feedback && (
+                <div
+                  role={feedback.type === 'success' ? 'status' : 'alert'}
+                  className={'flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm sm:col-span-2 ' + (feedback.type === 'success' ? 'border-farm-line bg-farm-soft text-farm-forest' : 'border-[#edcec7] bg-[#fff5f2] text-[#822f27]')}
                 >
-                  Send message
-                  <FaArrowRight />
-                </button>
-              </div>
-            </form>
-          </div>
-        </section>
-
-        <section className="grid gap-5 px-6 py-16 sm:px-10 lg:grid-cols-3 lg:px-14">
-          {supportCards.map((item) => (
-            <article key={item.title} className="rounded-lg border border-green-900/10 bg-white p-6 shadow-sm">
-              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-                {React.createElement(item.icon)}
-              </div>
-              <h2 className="text-xl font-black text-[#18361f]">{item.title}</h2>
-              <p className="mt-3 text-sm leading-6 text-stone-600">{item.text}</p>
-            </article>
-          ))}
-        </section>
-
-        <section className="grid gap-6 px-6 pb-16 sm:px-10 lg:grid-cols-[1fr_1.2fr] lg:px-14">
-          <div>
-            <span className="text-xs font-black uppercase text-[#37794d]">Location</span>
-            <h2 className="mt-3 text-3xl font-black text-[#18361f]">Kakuma, Turkana County</h2>
-            <p className="mt-4 max-w-lg text-sm leading-6 text-stone-600">
-              Supporting farmers, cooperatives, extension teams, and organizations working across dryland agriculture.
-            </p>
-            <div className="mt-6 rounded-lg border border-green-900/10 bg-white p-5 shadow-sm">
-              <div className="flex items-start gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#dfff67] text-[#12381e]">
-                  <FaMapMarkerAlt />
+                  {feedback.type === 'success' && <FiCheckCircle className="mt-0.5 shrink-0" aria-hidden="true" />}
+                  {feedback.text}
                 </div>
-                <div>
-                  <h3 className="font-black text-[#18361f]">Map location</h3>
-                  <p className="mt-1 text-sm leading-6 text-stone-600">
-                    {activeMapLocation}
-                  </p>
-                  <a
-                    href={`https://www.google.com/maps?q=${encodeURIComponent(activeMapLocation)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-black text-[#37794d] transition hover:text-[#12381e]"
-                  >
-                    Open in Google Maps
-                    <FaArrowRight />
-                  </a>
+              )}
+
+              <button type="submit" disabled={gettingLocation} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-farm-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-farm-green-hover disabled:opacity-60 sm:col-span-2 sm:justify-self-start">
+                <FiSend aria-hidden="true" /> {submitting ? 'Sending…' : 'Send message'}
+              </button>
+            </fieldset>
+          </form>
+
+          {!workspace && <aside className="grid gap-4 text-farm-ink" aria-label="Contact details">
+            <section className="rounded-xl border border-farm-line bg-farm-soft p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-white"><FiMail aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 className="font-bold">Email us</h2>
+                  <a href={'mailto:' + WORK_EMAIL} className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold break-all text-farm-green underline underline-offset-4">{WORK_EMAIL} <FiArrowUpRight className="shrink-0" aria-hidden="true" /></a>
                 </div>
               </div>
-            </div>
-          </div>
-          <div className="relative min-h-[420px] overflow-hidden rounded-lg border border-green-900/10 bg-[#12381e] shadow-xl shadow-green-950/10">
-            <iframe
-              title="SMART FARM Google Map"
-              src={mapUrl}
-              className="absolute inset-0 h-full w-full"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-green-950/85 to-transparent p-5 text-white">
-              <div className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-black backdrop-blur-md">
-                <FaSeedling className="text-[#dfff67]" />
-                Google Map location preview
+            </section>
+
+            <section id="contact-location" className="overflow-hidden rounded-xl border border-farm-line bg-white">
+              <div className="p-5 sm:p-6">
+                <h2 className="flex items-center gap-2 font-bold"><FiMapPin aria-hidden="true" /> Where we’re based</h2>
+                <address className="mt-2 text-sm leading-6 text-farm-muted not-italic">{office}</address>
+                <a href={'https://www.google.com/maps?q=' + officeQuery} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-farm-green underline underline-offset-4">Open in Google Maps <FiArrowUpRight aria-hidden="true" /></a>
               </div>
-            </div>
-          </div>
-        </section>
+              <iframe
+                title="Smart Farm AI office in Kakuma"
+                src={'https://maps.google.com/maps?q=' + officeQuery + '&z=13&output=embed'}
+                className="h-60 w-full border-t border-farm-line bg-farm-soft"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </section>
+          </aside>}
+        </div>
       </div>
     </div>
   );
-};
-
-const InputField = ({ label, ...props }) => (
-  <label className="grid gap-2 text-sm font-black">
-    {label}
-    <input
-      {...props}
-      className="rounded-lg border border-white/20 bg-white/90 px-4 py-3 font-medium text-[#18361f] outline-none transition focus:border-[#dfff67] focus:ring-2 focus:ring-[#dfff67]/60"
-    />
-  </label>
-);
-
-export default Contact;
+}

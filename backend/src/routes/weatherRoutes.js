@@ -4,27 +4,20 @@ const { protect } = require("../middleware/auth");
 
 const {
   getWeatherAdvice,
+  getWeatherForecast,
   getWeatherAlerts,
+  getOfficialWeatherAlerts,
   updateWeatherAdvice,
   deleteWeatherAdvice
 } = require("../controllers/weatherController");
 
-// -----------------------------
-// Weather Advice Endpoints
-// -----------------------------
-
 router.use(protect);
 
-// GET latest AI weather advice
+router.get("/forecast", getWeatherForecast);
 router.get("/advice", getWeatherAdvice);
-
-// GET AI-generated weather alerts
 router.get("/alerts", getWeatherAlerts);
-
-// UPDATE a specific weather advice record by ID
+router.get("/alerts/official", getOfficialWeatherAlerts);
 router.put("/advice/:id", updateWeatherAdvice);
-
-// DELETE a specific weather advice record by ID
 router.delete("/advice/:id", deleteWeatherAdvice);
 
 module.exports = router;
