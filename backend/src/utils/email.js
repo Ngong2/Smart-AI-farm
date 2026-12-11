@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const { getPasswordResetUrl } = require('../config/frontend');
+const { sendViaGmail } = require('./gmail');
 
 const logoUrl = 'https://ik.imagekit.io/jegmkbsid/branding/smart-farm-ai-logo-ef9a77e9ac79.png?updatedAt=1796720157113&amp;tr=w-424%2Cf-png';
 const contactAddress = () => process.env.CONTACT_EMAIL?.trim() || 'smartfarmai02@gmail.com';
@@ -85,6 +86,10 @@ const emailVerificationMessage = (code) => accountMessage({
 
 const sendEmail = async (email, message) => {
   const env = process.env;
+  if (env.MAIL_TRANSPORT?.trim().toLowerCase() === 'gmail-api') {
+    return sendViaGmail(email, message);
+  }
+
   const prefix = env.SMTP_HOST ? 'SMTP' : 'MAIL';
   const host = env[`${prefix}_HOST`];
   const port = Number(env[`${prefix}_PORT`]);

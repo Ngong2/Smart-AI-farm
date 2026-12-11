@@ -4,7 +4,7 @@ import { FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
 import AuthLayout, { AuthField, AuthNotice } from './AuthLayout';
 
-const cropOptions = ['Maize', 'Sorghum', 'Beans', 'Vegetables', 'Cassava', 'Millet'];
+const cropOptions = ['Maize', 'Sorghum', 'Beans', 'Vegetables', 'Cassava', 'Millet', 'Other'];
 
 const Register = () => {
   const navigate = useNavigate();
@@ -48,6 +48,11 @@ const Register = () => {
     setError('');
 
     if (step === 1) {
+      if (!formData.name.trim()) {
+        setError('Enter your full name.');
+        event.currentTarget.elements.namedItem('name').focus();
+        return;
+      }
       if (formData.password !== formData.confirmPassword) {
         setShowPasswordMismatch(true);
         event.currentTarget.elements.confirmPassword.focus();
@@ -87,6 +92,8 @@ const Register = () => {
         navigate('/verify-email', { replace: true, state: { email, from: state?.from } });
         return;
       }
+      const field = failure?.field || failure?.errors?.[0]?.path;
+      if (field && field !== 'primaryCrops') setStep(1);
       setError(failure?.message || failure?.errors?.[0]?.msg || 'Could not create your account. Please try again.');
     } finally {
       setLoading(false);

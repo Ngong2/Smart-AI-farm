@@ -69,6 +69,11 @@ const userSchema = new mongoose.Schema({
     select: false
   },
 
+  passwordResetDelivery: {
+    type: new mongoose.Schema({ tokenHash: String, expires: Date }, { _id: false }),
+    select: false
+  },
+
   emailVerified: Boolean,
   emailVerificationTarget: { type: String, select: false, index: { sparse: true } },
   emailVerificationTokenHash: { type: String, select: false, index: { sparse: true } },

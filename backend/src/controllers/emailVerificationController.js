@@ -126,7 +126,10 @@ async function verifyEmail(req, res) {
 
     const result = await User.updateOne(attempt, {
       $set: { email, emailVerified: true },
-      $unset: { ...clearFields, ...(email !== user.email && { passwordResetTokenHash: '', passwordResetExpires: '' }) }
+      $unset: {
+        ...clearFields,
+        ...(email !== user.email && { passwordResetTokenHash: '', passwordResetExpires: '', passwordResetDelivery: '' })
+      }
     }, { runValidators: true });
     if (result.modifiedCount !== 1) return inactiveCode(res);
 
@@ -155,6 +158,10 @@ async function resendVerificationEmail(req, res) {
     if (user) await startEmailVerification(user, email);
   } catch (error) {
     logDeliveryFailure(error);
+    return res.status(503).json({
+      success: false,
+      message: 'We couldn’t send a verification email right now. Please try again later.'
+    });
   }
   return res.status(202).json({
     success: true,

@@ -11,7 +11,7 @@ function VerificationForm({ initialEmail, delivery, legacyLink, from }) {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(delivery === true ? 'We sent a code to ' + initialEmail + '.' : '');
   const [error, setError] = useState(() => {
-    if (delivery === false) return 'Your account was created. Request a code below to verify your email.';
+    if (delivery === false) return 'Your account was created. We couldn’t send the verification email. Use the button below to try again.';
     return legacyLink ? 'Request a new verification code to continue.' : '';
   });
 

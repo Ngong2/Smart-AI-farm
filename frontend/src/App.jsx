@@ -73,13 +73,15 @@ function AppRoutes() {
             <Route path="/services" element={<Services />} />
             <Route path="/services/:serviceId" element={<ServiceDetail />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password/:token" element={<ResetPassword />} />
             <Route path="/verify-email" element={<EmailVerification />} />
             <Route path="/register" element={<Register />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="/Admin" element={<Suspense fallback={<PageLoading />}><AdminLogin /></Suspense>} />
+        </Route>
+        <Route element={<PublicLayout />}>
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
         </Route>
         <Route element={<PublicRoutes allowFarmer />}>
           <Route element={<PublicLayout />}>

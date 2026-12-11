@@ -25,12 +25,14 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       const response = await authAPI.resetPassword(token, { password });
+      authAPI.logout();
       toast.success(response.message || 'Your password was updated.');
       navigate('/login', { replace: true });
     } catch (error) {
+      const failure = error.response?.data;
       setError({
-        text: error.response?.data?.message || 'Could not update your password. Please try again.',
-        showRecovery: error.response?.status === 400,
+        text: failure?.message || failure?.errors?.[0]?.msg || 'Could not update your password. Please try again.',
+        showRecovery: failure?.code === 'INVALID_RESET_LINK',
       });
     } finally {
       setLoading(false);

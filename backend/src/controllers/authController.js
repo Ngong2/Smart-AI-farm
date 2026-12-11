@@ -14,6 +14,8 @@ const generateToken = (id) => {
 const isValidEmail = (email) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+const invalidPasswordResetLink = { success: false, code: 'INVALID_RESET_LINK', message: 'This password reset link is invalid or has expired.' };
+
 const getAdminCredentials = () => {
   const email = (process.env.ADMIN_EMAIL || '').trim();
 
@@ -41,7 +43,7 @@ const registerUser = async (req, res) => {
 
     let { name, email, phone, location, farmSize, primaryCrops, password } = req.body;
     email = email.trim().toLowerCase();
-    if (typeof phone === 'string') phone = phone.trim() || undefined;
+    phone = phone?.trim() || undefined;
 
     if (farmSize) {
       farmSize = parseFloat(farmSize);
@@ -66,6 +68,7 @@ const registerUser = async (req, res) => {
       return res.status(400).json({
         success: false,
         code: userExists.emailVerified === false ? 'EMAIL_VERIFICATION_REQUIRED' : 'EMAIL_ALREADY_REGISTERED',
+        field: 'email',
         message: userExists.emailVerified === false ? 'This email is already registered. Request a verification code to finish setting up your account.' : 'An account already exists with this email.'
       });
     }
@@ -76,6 +79,7 @@ const registerUser = async (req, res) => {
       if (phoneExists) {
         return res.status(400).json({
           success: false,
+          field: 'phone',
           message: "Phone number already in use"
         });
       }
@@ -106,8 +110,9 @@ const registerUser = async (req, res) => {
 
   } catch (error) {
     if (error.code === 11000) {
-      const message = error.keyPattern?.phone ? 'Phone number already in use.' : 'An account already exists with this email.';
-      return res.status(409).json({ success: false, message });
+      const field = error.keyPattern?.phone ? 'phone' : 'email';
+      const message = field === 'phone' ? 'Phone number already in use.' : 'An account already exists with this email.';
+      return res.status(409).json({ success: false, field, message });
     }
     if (error.name === 'ValidationError') {
       return res.status(400).json({ success: false, message: 'Check your name, location, farm size, and selected crops.' });
@@ -248,16 +253,14 @@ const loginAdmin = async (req, res) => {
 const requestPasswordReset = async (req, res) => {
   const genericResponse = {
     success: true,
-    message: 'If an account exists for that email, a password reset link has been sent.'
+    message: 'If this email matches an account, check your inbox or spam folder for a password reset link.'
   };
 
   try {
-    const errors = validationResult(req);
-
-    if (!errors.isEmpty()) {
+    if (!validationResult(req).isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        message: 'Enter a valid email address.'
       });
     }
 
@@ -273,25 +276,37 @@ const requestPasswordReset = async (req, res) => {
       .createHash('sha256')
       .update(resetToken)
       .digest('hex');
+    const now = Date.now();
+    const account = { _id: user._id, email: user.email };
+    const delivery = { ...account, 'passwordResetDelivery.tokenHash': resetTokenHash };
+    // Keep the previous link active until the mail server accepts its replacement.
     const claimed = await User.updateOne(
-      { _id: user._id, email: user.email },
-      { $set: { passwordResetTokenHash: resetTokenHash, passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000) } }
+      {
+        ...account,
+        $or: [
+          { passwordResetDelivery: { $exists: false } },
+          { 'passwordResetDelivery.expires': { $lte: new Date(now) } }
+        ]
+      },
+      { $set: { passwordResetDelivery: { tokenHash: resetTokenHash, expires: new Date(now + 2 * 60 * 1000) } } }
     );
     if (!claimed.matchedCount) return res.json(genericResponse);
 
     try {
       await sendPasswordResetEmail(user.email, resetToken, req.get('Origin'));
     } catch (error) {
-      await User.updateOne(
-        { _id: user._id, passwordResetTokenHash: resetTokenHash },
-        { $unset: { passwordResetTokenHash: '', passwordResetExpires: '' } }
-      );
-      throw error;
+      console.error('[requestPasswordReset] Delivery failed:', error.code || error.name);
+      await User.updateOne(delivery, { $unset: { passwordResetDelivery: '' } });
+      return res.json(genericResponse);
     }
 
+    await User.updateOne(delivery, {
+      $set: { passwordResetTokenHash: resetTokenHash, passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000) },
+      $unset: { passwordResetDelivery: '' }
+    });
     return res.json(genericResponse);
   } catch (error) {
-    console.error('Password reset email error:', error);
+    console.error('[requestPasswordReset]', error.code || error.name);
     return res.status(500).json({
       success: false,
       message: 'Unable to send a password reset email right now. Please try again later.'
@@ -304,12 +319,13 @@ const requestPasswordReset = async (req, res) => {
 */
 const resetPassword = async (req, res) => {
   try {
-    const errors = validationResult(req);
-
-    if (!errors.isEmpty()) {
+    if (!/^[a-f0-9]{64}$/.test(req.params.token)) {
+      return res.status(400).json(invalidPasswordResetLink);
+    }
+    if (!validationResult(req).isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        message: 'Enter a password with at least 6 characters.'
       });
     }
 
@@ -317,22 +333,25 @@ const resetPassword = async (req, res) => {
       .createHash('sha256')
       .update(req.params.token)
       .digest('hex');
-    const user = await User.findOne({
-      passwordResetTokenHash: tokenHash,
-      passwordResetExpires: { $gt: new Date() }
-    }).select('+password +passwordResetTokenHash +passwordResetExpires');
+    const tokenIsActive = () => {
+      const expires = { $gt: new Date() };
+      return { $or: [
+        { passwordResetTokenHash: tokenHash, passwordResetExpires: expires },
+        { 'passwordResetDelivery.tokenHash': tokenHash, 'passwordResetDelivery.expires': expires }
+      ] };
+    };
+    const user = await User.findOne(tokenIsActive());
 
     if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: 'This password reset link is invalid or has expired.'
-      });
+      return res.status(400).json(invalidPasswordResetLink);
     }
 
     user.password = req.body.password;
-    user.passwordResetTokenHash = undefined;
-    user.passwordResetExpires = undefined;
-    user.$where = { email: user.email, passwordResetTokenHash: tokenHash, passwordResetExpires: { $gt: new Date() } };
+    for (const field of ['passwordResetTokenHash', 'passwordResetExpires', 'passwordResetDelivery']) {
+      user.set(field, undefined);
+      user.markModified(field);
+    }
+    user.$where = { email: user.email, ...tokenIsActive() };
     await user.save();
 
     return res.json({
@@ -341,7 +360,7 @@ const resetPassword = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'DocumentNotFoundError') {
-      return res.status(400).json({ success: false, message: 'This password reset link is invalid or has expired.' });
+      return res.status(400).json(invalidPasswordResetLink);
     }
     console.error('Password reset error:', error);
     return res.status(500).json({

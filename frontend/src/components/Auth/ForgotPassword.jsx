@@ -36,7 +36,8 @@ export default function ForgotPassword() {
     >
       {submitted ? (
         <div className="auth-result">
-          <AuthNotice success>If there’s an account for <strong>{email}</strong>, a password reset link has been sent. Check your inbox or spam folder.</AuthNotice>
+          <AuthNotice success>If <strong>{email}</strong> matches an account, check your inbox or spam folder for a password reset link.</AuthNotice>
+          <button type="button" className="auth-link cursor-pointer" onClick={() => setSubmitted(false)}>Request another link</button>
         </div>
       ) : (
         <form className="auth-form" onSubmit={handleSubmit} aria-busy={loading}>

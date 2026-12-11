@@ -19,6 +19,7 @@ const router = express.Router();
 const registerValidation = [
   body('name').isString().bail().trim().isLength({ min: 1, max: 50 }).withMessage('Enter a name of up to 50 characters.'),
   body('email').isString().bail().trim().isEmail().withMessage('Valid email is required'),
+  body('phone').optional({ values: 'null' }).isString().withMessage('Enter a valid phone number.'),
   body('location').isString().bail().trim().isIn(['Kakuma', 'Lodwar', 'Turkana', 'Other']).withMessage('Choose your location.'),
   body('farmSize').optional({ values: 'null' }).isFloat({ min: 0.1 }).withMessage('Farm size must be at least 0.1 acres.'),
   body('primaryCrops').notEmpty().withMessage('Primary crops are required'),
@@ -47,13 +48,11 @@ const passwordResetRequestLimiter = rateLimit({
 });
 
 const passwordResetRequestValidation = [
-  body('email').isEmail().withMessage('Valid email is required')
+  body('email').isString().bail().trim().isEmail()
 ];
 
 const passwordResetValidation = [
-  body('password')
-    .isLength({ min: 6 })
-    .withMessage('Password must be at least 6 characters')
+  body('password').isString().bail().isLength({ min: 6 })
 ];
 
 const verificationRateLimit = (limit, message) => rateLimit({
