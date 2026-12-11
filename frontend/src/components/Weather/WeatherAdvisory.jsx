@@ -8,7 +8,7 @@ import { Feedback, Panel, RefreshButton, StatCards } from '../Dashboard/Workspac
 import ForecastAnalytics from './ForecastAnalytics';
 import { ForecastDays, ForecastFreshness, OfficialWeatherAlerts, WeatherUpdateStatus } from './WeatherPanels';
 import { useLiveWeather } from './useLiveWeather';
-import { activeWeatherAlerts, defaultZone, forecastDay, weatherTime, withUnit } from './weatherDisplay';
+import { activeWeatherAlerts, defaultZone, farmForecastTown, forecastDay, weatherTime, withUnit } from './weatherDisplay';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -19,21 +19,39 @@ const chartOptions = {
   scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } } },
 };
 const firstHours = 6;
+const hourlyMetrics = [
+  { key: 'temperature', label: 'Temperature', unit: ' °C' },
+  { key: 'rainfall', label: 'Rainfall', unit: ' mm' },
+  { key: 'rainChance', label: 'Rain chance', unit: '%' },
+];
 
 function ForecastChart({ forecast, timeZone }) {
-  const [metric, setMetric] = useState('temperature');
-  const rainfall = metric === 'rainfall';
+  const [metric, setMetric] = useState(hourlyMetrics[0]);
+  const temperature = metric.key === 'temperature';
+  const values = forecast.map((hour) => Number.isFinite(hour[metric.key]) ? hour[metric.key] : null);
   const chart = {
     labels: forecast.map((hour) => weatherTime(hour.date, timeZone, { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })),
     datasets: [{
-      label: rainfall ? 'Rainfall (mm)' : 'Temperature (°C)',
-      data: forecast.map((hour) => hour[metric]),
-      borderColor: rainfall ? '#35697d' : '#2f6149',
-      backgroundColor: rainfall ? '#88b1c33d' : '#8eb79e3b',
+      label: metric.label,
+      data: values,
+      borderColor: temperature ? '#2f6149' : '#35697d',
+      backgroundColor: temperature ? '#8eb79e3b' : '#88b1c33d',
       fill: true,
       pointRadius: 2,
-      tension: rainfall ? 0 : 0.22,
+      tension: temperature ? 0.22 : 0,
     }],
+  };
+  const options = {
+    ...chartOptions,
+    scales: {
+      ...chartOptions.scales,
+      y: {
+        beginAtZero: !temperature,
+        max: metric.key === 'rainChance' ? 100 : undefined,
+        ticks: { callback: (value) => withUnit(value, metric.unit) },
+      },
+    },
+    plugins: { tooltip: { callbacks: { label: ({ raw }) => withUnit(raw, metric.unit) } } },
   };
 
   return (
@@ -41,12 +59,15 @@ function ForecastChart({ forecast, timeZone }) {
       {forecast.length ? (
         <>
           <div className="farmer-tool-tabs" role="group" aria-label="Chart measurement">
-            <button type="button" aria-pressed={!rainfall} onClick={() => setMetric('temperature')}>Temperature</button>
-            <button type="button" aria-pressed={rainfall} onClick={() => setMetric('rainfall')}>Rainfall</button>
+            {hourlyMetrics.map((option) => (
+              <button key={option.key} type="button" aria-pressed={metric.key === option.key} onClick={() => setMetric(option)}>{option.label}</button>
+            ))}
           </div>
-          <div className="farmer-weather-chart">
-            <Line data={chart} options={chartOptions} aria-label={rainfall ? 'Hourly rainfall chart. The forecast table contains the same values.' : 'Hourly temperature chart. The forecast table contains the same values.'} />
-          </div>
+          {values.some(Number.isFinite) ? (
+            <div className="farmer-weather-chart">
+              <Line data={chart} options={options} role="img" aria-label={'Hourly ' + metric.label.toLowerCase() + ' chart. The forecast table contains the same values.'} />
+            </div>
+          ) : <Feedback empty={metric.label + ' is unavailable for these forecast hours.'} />}
         </>
       ) : <Feedback empty="Hourly measurements are unavailable for this forecast." />}
     </Panel>
@@ -101,7 +122,7 @@ function HourlyWeather({ snapshot }) {
 }
 
 export default function WeatherAdvisory() {
-  const [locationParams, setLocationParams] = useState(null);
+  const [locationParams, setLocationParams] = useState(() => ({ town: farmForecastTown() }));
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const loadForecast = useCallback((signal) => weatherAPI.getAdvice(locationParams, signal), [locationParams]);
@@ -145,17 +166,16 @@ export default function WeatherAdvisory() {
             <select
               className="workspace-button workspace-secondary farmer-weather-location"
               aria-label="Forecast location"
-              value={locationParams?.town ?? (locationParams ? 'device' : '')}
+              value={locationParams.town ?? 'device'}
               disabled={locating}
               onChange={({ target: { value } }) => {
                 setLocationError('');
-                setLocationParams(value ? { town: value } : null);
+                setLocationParams({ town: value });
               }}
             >
-              <option value="">Profile location</option>
               <option value="kakuma">Kakuma</option>
               <option value="lodwar">Lodwar</option>
-              {locationParams?.latitude != null && <option value="device">Device location</option>}
+              {locationParams.latitude != null && <option value="device">Device location</option>}
             </select>
             <button type="button" className="workspace-button workspace-warm" onClick={useDeviceLocation} disabled={locating}>
               <FiMapPin aria-hidden="true" /> {locating ? 'Getting location…' : 'Use device location'}

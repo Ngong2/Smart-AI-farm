@@ -11,6 +11,7 @@ const metrics = [
   { key: 'rainfall', label: 'Rainfall', unit: ' mm' },
   { key: 'rainChance', label: 'Rain chance', unit: '%' },
   { key: 'high', label: 'High temperature', unit: ' °C' },
+  { key: 'low', label: 'Low temperature', unit: ' °C' },
 ];
 const palette = ['#247860', '#356f9b'];
 

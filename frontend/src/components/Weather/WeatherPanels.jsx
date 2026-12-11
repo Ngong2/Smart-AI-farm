@@ -3,10 +3,10 @@ import { FiAlertTriangle, FiArrowRight, FiDroplet } from 'react-icons/fi';
 import { weatherAPI } from '../../services/api';
 import { Feedback, Panel, RefreshButton } from '../Dashboard/WorkspaceParts';
 import { useLiveWeather, weatherRefreshMinutes } from './useLiveWeather';
-import { activeWeatherAlerts, defaultZone, forecastDay, forecastHighlights, weatherTime, withUnit } from './weatherDisplay';
+import { activeWeatherAlerts, defaultZone, farmForecastTown, forecastDay, forecastHighlights, weatherTime, withUnit } from './weatherDisplay';
 import './weather.css';
 
-const loadFarmWeather = (signal) => weatherAPI.getForecast(null, signal);
+const loadFarmWeather = (signal) => weatherAPI.getForecast({ town: farmForecastTown() }, signal);
 
 export function WeatherUpdateStatus({ weather, showRefresh = false }) {
   const { checkedAt, error, reload, updating } = weather;
@@ -77,7 +77,7 @@ export function OfficialWeatherAlerts({ snapshot }) {
   const { alertsEnabled, timeZone } = snapshot;
   const providerAlerts = activeWeatherAlerts(snapshot);
   if (!alertsEnabled) return <p className="workspace-text">Official alerts are disabled.</p>;
-  if (!providerAlerts.length) return null;
+  if (!providerAlerts.length) return <p className="workspace-text">No active official alerts were reported.</p>;
 
   return (
     <ul className="weather-alerts">

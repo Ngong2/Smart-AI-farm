@@ -1,4 +1,12 @@
+import { getStoredUser } from '../../services/session';
+
 export const defaultZone = 'Africa/Nairobi';
+
+export function farmForecastTown() {
+  const location = getStoredUser()?.location;
+  const town = typeof location === 'string' ? location.trim().match(/^(kakuma|lodwar)\b/i)?.[0] : null;
+  return town?.toLowerCase() ?? 'kakuma';
+}
 
 export function weatherTime(value, timeZone = defaultZone, options = { dateStyle: 'medium', timeStyle: 'short' }) {
   const date = new Date(value);

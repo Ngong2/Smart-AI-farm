@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { getForecast, getCoveredForecast, getOfficialAlerts, locations } = require('../utils/weatherApi');
 const WeatherAdvice = require('../models/WeatherAdvice');
+const reportMaxTimeMs = 2000;
 
 function getPoint(req) {
   const { latitude, longitude, town } = req.query;
@@ -60,21 +61,30 @@ async function getWeatherAdvice(req, res) {
   try {
     snapshot = await getForecast(point.lat, point.lng);
   } catch {
-    const cached = await WeatherAdvice.findOne(filter).providerForecast().select('-advice').sort({ fetchedAt: -1 }).lean();
-    const saved = getCoveredForecast(cached);
-    return saved
-      ? res.json({ success: true, data: { ...saved, savedForecast: true } })
-      : unavailable(res);
+    try {
+      const cached = await WeatherAdvice.findOne(filter).providerForecast().select('-advice')
+        .sort({ fetchedAt: -1 }).maxTimeMS(reportMaxTimeMs).lean();
+      const saved = getCoveredForecast(cached);
+      if (saved) return res.json({ success: true, data: { ...saved, savedForecast: true } });
+    } catch (error) {
+      console.warn('Weather report lookup failed:', error.name);
+    }
+    return unavailable(res);
   }
 
   const data = { ...snapshot, location: point.name };
   if (data.savedForecast) return res.json({ success: true, data });
 
   const identity = { ...filter, source: data.source, fetchedAt: data.fetchedAt };
-  const record = await WeatherAdvice.findOneAndUpdate(identity, { $setOnInsert: data }, {
-    returnDocument: 'after', upsert: true, runValidators: true
-  }).select('-advice').lean();
-  return res.json({ success: true, data: record.editedAt ? data : record });
+  try {
+    const record = await WeatherAdvice.findOneAndUpdate(identity, { $setOnInsert: data }, {
+      returnDocument: 'after', upsert: true, runValidators: true
+    }).select('-advice').maxTimeMS(reportMaxTimeMs).lean();
+    if (record && !record.editedAt) return res.json({ success: true, data: record });
+  } catch (error) {
+    console.warn('Weather report save failed:', error.name);
+  }
+  return res.json({ success: true, data });
 }
 
 async function getWeatherAlerts(req, res) {
