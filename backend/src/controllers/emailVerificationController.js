@@ -1,10 +1,11 @@
 const crypto = require('node:crypto');
 const User = require('../models/User');
-const { sendEmailVerification } = require('../utils/email');
+const { getMailTransport, verifyEmailTransport, sendEmailVerification } = require('../utils/email');
 
 const cooldown = 60 * 1000;
 const lifetime = 10 * 60 * 1000;
 const maxAttempts = 5;
+let deliveryCheck;
 const fields = [
   'emailVerificationTarget',
   'emailVerificationTokenHash',
@@ -84,6 +85,30 @@ async function startEmailVerification(user, targetEmail) {
 
 function logDeliveryFailure(error) {
   console.error('[emailVerification] Delivery failed:', error.code || error.name);
+}
+
+async function checkDelivery() {
+  let transport;
+  try {
+    transport = getMailTransport();
+    await verifyEmailTransport(transport);
+    return { available: true, transport };
+  } catch (error) {
+    const code = error.code || error.name;
+    const errorCode = typeof code === 'string' && /^[A-Z][A-Z_0-9]*(?: \([a-z_]+\))?$/i.test(code)
+      ? code : 'MAIL_CONNECTION_FAILED';
+    return { available: false, transport, errorCode };
+  }
+}
+
+async function getEmailDeliveryStatus(req, res) {
+  const now = Date.now();
+  if (!deliveryCheck || deliveryCheck.expires <= now) {
+    deliveryCheck = { expires: now + 60 * 1000, result: checkDelivery() };
+  }
+  const result = await deliveryCheck.result;
+  res.set('Cache-Control', 'no-store');
+  return res.status(result.available ? 200 : 503).json(result);
 }
 
 async function verifyEmail(req, res) {
@@ -169,4 +194,4 @@ async function resendVerificationEmail(req, res) {
   });
 }
 
-module.exports = { startEmailVerification, logDeliveryFailure, verifyEmail, resendVerificationEmail };
+module.exports = { startEmailVerification, logDeliveryFailure, getEmailDeliveryStatus, verifyEmail, resendVerificationEmail };

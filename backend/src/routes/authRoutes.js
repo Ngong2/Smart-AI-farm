@@ -11,7 +11,7 @@ const {
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const { rateLimit } = require('express-rate-limit');
-const { verifyEmail, resendVerificationEmail } = require('../controllers/emailVerificationController');
+const { getEmailDeliveryStatus, verifyEmail, resendVerificationEmail } = require('../controllers/emailVerificationController');
 
 const router = express.Router();
 
@@ -65,6 +65,7 @@ const verificationRateLimit = (limit, message) => rateLimit({
 router.post('/register', verificationRateLimit(10, 'Too many registration attempts. Please try again later.'), registerValidation, registerUser);
 router.post('/login', loginValidation, loginUser);
 router.post('/admin-login', adminLoginValidation, loginAdmin);
+router.get('/email-delivery-status', getEmailDeliveryStatus);
 router.post('/verify-email', verificationRateLimit(20, 'Too many verification attempts. Please try again later.'), verifyEmail);
 router.post('/resend-verification', verificationRateLimit(5, 'Too many requests for a verification email. Please try again later.'), resendVerificationEmail);
 router.post(

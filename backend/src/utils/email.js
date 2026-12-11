@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 const { getPasswordResetUrl } = require('../config/frontend');
-const { sendViaGmail } = require('./gmail');
+const { sendViaGmail, verifyGmailAuthorization } = require('./gmail');
 
 const logoUrl = 'https://ik.imagekit.io/jegmkbsid/branding/smart-farm-ai-logo-ef9a77e9ac79.png?updatedAt=1796720157113&amp;tr=w-424%2Cf-png';
 const contactAddress = () => process.env.CONTACT_EMAIL?.trim() || 'smartfarmai02@gmail.com';
@@ -84,17 +84,18 @@ const emailVerificationMessage = (code) => accountMessage({
   ignore: 'Keep this code private. You can ignore this email if it arrived unexpectedly.'
 });
 
-const sendEmail = async (email, message) => {
+function getMailTransport() {
   const env = process.env;
   const transport = env.MAIL_TRANSPORT?.trim().toLowerCase();
-  const gmailConfigured = env.GMAIL_CLIENT_ID?.trim() && env.GMAIL_CLIENT_SECRET?.trim() && env.GMAIL_REFRESH_TOKEN?.trim();
-  if (transport === 'gmail-api' || (!transport && gmailConfigured)) {
-    return sendViaGmail(email, message);
-  }
-  if (transport && transport !== 'smtp') {
+  const gmailConfigured = [env.GMAIL_CLIENT_ID, env.GMAIL_CLIENT_SECRET, env.GMAIL_REFRESH_TOKEN].some((value) => value?.trim());
+  if (transport && transport !== 'smtp' && transport !== 'gmail-api') {
     throw Object.assign(new Error('Choose gmail-api or smtp for MAIL_TRANSPORT.'), { code: 'MAIL_TRANSPORT_INVALID' });
   }
+  return transport || (gmailConfigured ? 'gmail-api' : 'smtp');
+}
 
+function getSmtpTransport() {
+  const env = process.env;
   const prefix = env.SMTP_HOST ? 'SMTP' : 'MAIL';
   const host = env[`${prefix}_HOST`];
   const port = Number(env[`${prefix}_PORT`]);
@@ -123,6 +124,18 @@ const sendEmail = async (email, message) => {
     auth: { user, pass }
   });
 
+  return { transporter, from };
+}
+
+async function verifyEmailTransport(transport) {
+  if (transport === 'gmail-api') return verifyGmailAuthorization();
+  const { transporter } = getSmtpTransport();
+  await transporter.verify();
+}
+
+const sendEmail = async (email, message) => {
+  if (getMailTransport() === 'gmail-api') return sendViaGmail(email, message);
+  const { transporter, from } = getSmtpTransport();
   await transporter.sendMail({ from, to: email, ...message });
 };
 
@@ -225,4 +238,7 @@ function sendDonationReceipt(donation) {
   return sendEmail(donation.email, { ...brandedMessage({ subject, preview, text, content, footer }), replyTo: contact });
 }
 
-module.exports = { sendPasswordResetEmail, passwordResetMessage, sendEmailVerification, sendInquiryNotification, sendPartnershipReceipt, sendDonationReceipt };
+module.exports = {
+  getMailTransport, verifyEmailTransport, sendPasswordResetEmail, passwordResetMessage,
+  sendEmailVerification, sendInquiryNotification, sendPartnershipReceipt, sendDonationReceipt
+};
