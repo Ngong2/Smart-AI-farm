@@ -43,6 +43,15 @@ app.use(
 
 app.post(flutterwaveWebhookPath, express.json({ limit: '64kb' }), flutterwaveWebhook);
 
+// Older frontend builds can send API requests without the /api prefix.
+const legacyApiPath = /^\/(auth|crop|weather|soil|admin|farmer|donations|partners|contact|partnerships)(\/|$)/i;
+app.use((req, res, next) => {
+  if (legacyApiPath.test(req.path)) {
+    req.url = '/api' + req.url;
+  }
+  next();
+});
+
 // Rate limiter
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
