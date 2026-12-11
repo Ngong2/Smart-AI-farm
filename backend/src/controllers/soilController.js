@@ -15,6 +15,7 @@ const SUPPORTED_SOIL_TYPES = [
   "sandy", "clay", "loam", "silt",
   "black", "red", "volcanic", "laterite",
 ];
+const historyPageSize = 20;
 
 const readText = (value, maxLength = 320) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 const readList = (value) => Array.isArray(value)
@@ -273,19 +274,27 @@ RULES
 
 // ─── HISTORY & REPORTS ────────────────────────────────────────────────────────
 
-/** GET /soil/history  – last 20 reports for the authenticated user */
+/** GET /soil/history – recent reports for the authenticated user */
 exports.getSoilHistory = async (req, res) => {
   try {
     if (!req.user?._id)
       return res.status(401).json({ success: false, message: "Unauthorized." });
 
+    const { page: pageValue = '1' } = req.query;
+    const page = typeof pageValue === 'string' && /^[1-9]\d*$/.test(pageValue) ? Number(pageValue) : NaN;
+    if (!Number.isSafeInteger(page) || page > Math.floor(Number.MAX_SAFE_INTEGER / historyPageSize)) {
+      return res.status(400).json({ success: false, message: 'Invalid soil history page.' });
+    }
+
     const reports = await SoilReport
-      .find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(20)
+      .find(SoilReport.farmerHistoryFilter(req.user._id))
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * historyPageSize)
+      .limit(historyPageSize + 1)
       .lean();
 
-    return res.json({ success: true, count: reports.length, data: reports });
+    const data = reports.slice(0, historyPageSize);
+    return res.json({ success: true, count: data.length, data, hasMore: reports.length > historyPageSize });
   } catch (error) {
     console.error("[getSoilHistory] Error:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch soil history." });

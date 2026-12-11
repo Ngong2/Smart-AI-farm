@@ -7,7 +7,7 @@ export const retiredFarmerPages = new Map([
   ['/farmer-dashboard/subscription', DONATE_PATH],
   ['/subscription', DONATE_PATH],
 ]);
-const farmerReturnPaths = new Set(['/farmer-dashboard', '/crop/detect', '/crop/history', '/soil', '/weather', DONATE_PATH, PARTNERSHIPS_PATH, '/contact']);
+const farmerReturnPaths = new Set(['/farmer-dashboard', '/crop/detect', '/crop/history', '/soil', '/soil/history', '/weather', DONATE_PATH, PARTNERSHIPS_PATH, '/contact']);
 
 export function farmerReturnPath(value) {
   if (typeof value !== 'string') return null;

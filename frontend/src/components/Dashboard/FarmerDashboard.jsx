@@ -103,7 +103,7 @@ function FarmerOverview({ inbox }) {
           {data ? (
             <div className="workspace-columns">
               <Panel title="Recent crop checks" action={<Link className="workspace-button workspace-secondary" to="/crop/history">History</Link>}><RowList rows={cropRows} empty="Upload a crop photo to see your first check here." /></Panel>
-              <Panel title="Recent soil checks" action={<Link className="workspace-button workspace-secondary" to="/soil">Soil tools</Link>}><RowList rows={soilRows} empty="Run a soil check to start your history." /></Panel>
+              <Panel title="Recent soil checks" action={<Link className="workspace-button workspace-secondary" to="/soil/history">Soil history</Link>}><RowList rows={soilRows} empty="Run a soil check to start your history." /></Panel>
             </div>
           ) : <Feedback loading={loading} error={error} onRetry={reload} />}
         </>

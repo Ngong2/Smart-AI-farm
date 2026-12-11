@@ -24,6 +24,7 @@ const CropDiseaseDetection = lazy(() => import('./components/Crop/CropDiseaseDet
 const CropHistory = lazy(() => import('./components/Crop/CropHistory'));
 const WeatherAdvisory = lazy(() => import('./components/Weather/WeatherAdvisory'));
 const SoilAdvisory = lazy(() => import('./components/Soil/SoilAdvisory'));
+const SoilHistory = lazy(() => import('./components/Soil/SoilHistory'));
 const Donations = lazy(() => import('./components/Donations/Donations'));
 const Partnerships = lazy(() => import('./components/Partnerships/Partnerships'));
 
@@ -99,6 +100,7 @@ function AppRoutes() {
           <Route path="/crop/history" element={<CropHistory />} />
           <Route path="/weather" element={<WeatherAdvisory />} />
           <Route path="/soil" element={<SoilAdvisory />} />
+          <Route path="/soil/history" element={<SoilHistory />} />
         </Route>
       </Routes>
     </>

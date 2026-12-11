@@ -124,8 +124,8 @@ export const soilAPI = {
     return res.data;
   },
 
-  getHistory: async () => {
-    const res = await API.get("/soil/history");
+  getHistory: async (params) => {
+    const res = await API.get("/soil/history", { params });
     return res.data;
   },
 

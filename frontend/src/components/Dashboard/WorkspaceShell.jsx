@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FiActivity, FiBarChart2, FiCamera, FiCloudRain, FiCreditCard, FiGrid, FiInbox, FiLayers, FiLink, FiLogOut, FiMail, FiUsers } from 'react-icons/fi';
+import { FiActivity, FiBarChart2, FiCamera, FiClock, FiCloudRain, FiCreditCard, FiGrid, FiInbox, FiLayers, FiLink, FiLogOut, FiMail, FiUsers } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
 import { getStoredUser, workspaceHome } from '../../services/session';
 import './workspace.css';
@@ -9,6 +9,7 @@ const farmerLinks = [
   ['/farmer-dashboard', 'Overview', FiGrid], ['/farmer-dashboard?view=reports', 'Report analytics', FiBarChart2],
   ['/crop/detect', 'Crop disease', FiCamera],
   ['/crop/history', 'Crop history', FiActivity], ['/soil', 'Soil & crop matching', FiLayers],
+  ['/soil/history', 'Soil history', FiClock],
   ['/weather', 'Weather', FiCloudRain],
   ['/farmer-dashboard?view=inbox', 'Inbox', FiInbox],
 ];

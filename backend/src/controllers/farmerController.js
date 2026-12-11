@@ -28,6 +28,7 @@ const farmerMessageFilter = (userId) => ({
 const getFarmerOverview = async (req, res) => {
   try {
     const userId = req.user._id;
+    const soilHistoryFilter = SoilReport.farmerHistoryFilter(userId);
 
     const [
       cropRecords,
@@ -40,7 +41,7 @@ const getFarmerOverview = async (req, res) => {
       weatherUpdates
     ] = await Promise.all([
       CropAnalysis.find({ userId }).sort({ createdAt: -1 }).limit(20).lean(),
-      SoilReport.find({ userId }).sort({ createdAt: -1 }).limit(20).lean(),
+      SoilReport.find(soilHistoryFilter).sort({ createdAt: -1, _id: -1 }).limit(6).lean(),
       WeatherAdvice.find({ userId }).providerForecast().select('-advice.alerts -advice.weatherRisks')
         .sort({ createdAt: -1 }).limit(4).lean(),
       AdminMessage.find({ ...farmerMessageFilter(userId), category: 'drought' }).select('subject message category createdAt')
@@ -48,7 +49,7 @@ const getFarmerOverview = async (req, res) => {
       AdminMessage.find({ ...farmerMessageFilter(userId), category: { $ne: 'drought' } }).select('subject message category createdAt')
         .sort({ createdAt: -1 }).limit(25).lean(),
       CropAnalysis.countDocuments({ userId }),
-      SoilReport.countDocuments({ userId }),
+      SoilReport.countDocuments(soilHistoryFilter),
       WeatherAdvice.countDocuments({ userId })
     ]);
 
@@ -72,7 +73,7 @@ const getFarmerOverview = async (req, res) => {
         },
         weatherSummary,
         cropRecords: cropRecords.slice(0, 6),
-        soilRecords: soilRecords.slice(0, 6),
+        soilRecords,
         weatherRecords: weatherRecords.slice(0, 4),
         messages: inbox
       }

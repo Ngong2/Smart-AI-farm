@@ -56,5 +56,20 @@ source:{type:String,enum:['import'],immutable:true}
 timestamps:true
 });
 
+soilReportSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+
+soilReportSchema.statics.farmerHistoryFilter = function (userId, now = new Date()) {
+  return {
+    userId,
+    createdAt: { $type: 'date', $lte: now },
+    $expr: {
+      $gt: [
+        { $dateAdd: { startDate: '$createdAt', unit: 'month', amount: 3, timezone: 'Africa/Nairobi' } },
+        now,
+      ],
+    },
+  };
+};
+
 module.exports = mongoose.model('SoilReport',soilReportSchema);
 module.exports.SOIL_TYPE_ENUM = SOIL_TYPE_ENUM;

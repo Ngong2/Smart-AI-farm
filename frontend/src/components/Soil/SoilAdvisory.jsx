@@ -1,81 +1,14 @@
 import { useState } from 'react';
-import { FiCamera, FiClipboard, FiLayers, FiRefreshCw } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
+import { FiCamera, FiClipboard, FiClock, FiLayers, FiRefreshCw } from 'react-icons/fi';
 import { soilAPI } from '../../services/api';
-import { ToolEmpty, ToolFacts, ToolHeader } from '../Dashboard/FarmerToolParts';
+import { ToolEmpty, ToolHeader } from '../Dashboard/FarmerToolParts';
 import ToolPhotoInput from '../Dashboard/ToolPhotoInput';
 import { Panel } from '../Dashboard/WorkspaceParts';
 import useToolPhoto from '../Dashboard/useToolPhoto';
+import SoilReport from './SoilReport';
 
 const emptyDetails = { soilType: '', soilColor: '', crop: '' };
-const recommendationFields = [
-  ['Fertilizers', 'fertilizers'],
-  ['Compost methods', 'compostMethods'],
-  ['Crop rotation', 'cropRotation'],
-  ['Water retention', 'waterRetention'],
-  ['Improvement steps', 'improvementSteps'],
-];
-
-function SoilReport({ report, onReset, disabled }) {
-  const measurements = [
-    report.measuredPh != null ? ['Measured pH', report.measuredPh] : ['Soil pH', report.phLevel],
-  ].filter(([, value]) => value != null && value !== '');
-
-  return (
-    <div className="farmer-tool-stack">
-      {report.summary && (
-        <section className="farmer-report-block">
-          <h3>AI assessment</h3>
-          <p>{report.summary}</p>
-        </section>
-      )}
-      <section aria-labelledby="soil-findings-title" className="farmer-tool-stack">
-        <h3 id="soil-findings-title" className="workspace-section-title !mb-0">Possible problems and recommendations</h3>
-        {report.findings?.length ? (
-          <ul className="farmer-tool-stack">
-            {report.findings.map(({ issue, evidence, recommendation, verification }, index) => (
-              <li key={index} className="farmer-report-block soil-finding">
-                <h4>{issue}</h4>
-                <p>{evidence}</p>
-                <dl>
-                  <div><dt>What to do</dt><dd>{recommendation}</dd></div>
-                  <div><dt>How to check</dt><dd>{verification}</dd></div>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="workspace-text">The available observations did not point to a specific problem.</p>}
-      </section>
-      {measurements.length > 0 && <ToolFacts items={measurements} />}
-      <section className="farmer-report-block">
-        <h3>Crop matching</h3>
-        {report.cropMatches?.length ? (
-          <>
-            <p>Consider these crops and confirm the water and growing conditions each needs before planting.</p>
-            <ul>{report.cropMatches.map(({ crop, reason }, index) => <li key={index}><strong>{crop}</strong> · {reason}</li>)}</ul>
-          </>
-        ) : <p>No crops were suggested for the soil details provided.</p>}
-      </section>
-      {report.nutrientDeficiency && (
-        <section className="farmer-report-block">
-          <h3>Nutrient guidance</h3>
-          <p>{report.nutrientDeficiency}</p>
-        </section>
-      )}
-      {recommendationFields.map(([label, field]) => {
-        const value = report[field];
-        const entries = Array.isArray(value) ? value.filter(Boolean) : value ? [value] : [];
-        if (!entries.length) return null;
-        return (
-          <section className="farmer-report-block" key={field}>
-            <h3>{label}</h3>
-            <ul>{entries.map((entry, index) => <li key={index}>{entry}</li>)}</ul>
-          </section>
-        );
-      })}
-      <button type="button" className="workspace-button workspace-secondary" onClick={onReset} disabled={disabled}><FiRefreshCw aria-hidden="true" /> Start a new check</button>
-    </div>
-  );
-}
 
 export default function SoilAdvisory() {
   const [photo, choosePhoto] = useToolPhoto();
@@ -160,6 +93,7 @@ export default function SoilAdvisory() {
         title="Soil Health and Crop Matching"
         description="Use a soil photo or enter your soil type to get crop recommendations and soil care tips."
         image="/media/field-check.jpg"
+        action={<Link to="/soil/history" className="workspace-button workspace-warm"><FiClock aria-hidden="true" /> Soil history</Link>}
       />
       <div className="farmer-tool-columns">
         <div className="farmer-tool-stack">
@@ -197,7 +131,13 @@ export default function SoilAdvisory() {
           </Panel>
         </div>
         <Panel title="Soil report">
-          {report ? <SoilReport report={report} onReset={reset} disabled={busy} /> : (
+          {report ? (
+            <div className="farmer-tool-stack">
+              <p className="workspace-text" role="status">Recommendation saved to Soil history.</p>
+              <SoilReport report={report} />
+              <button type="button" className="workspace-button workspace-secondary" onClick={reset} disabled={busy}><FiRefreshCw aria-hidden="true" /> Start a new check</button>
+            </div>
+          ) : (
             <ToolEmpty
               icon={FiLayers}
               loading={submitting}
