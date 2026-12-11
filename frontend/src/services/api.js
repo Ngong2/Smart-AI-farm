@@ -5,8 +5,11 @@ import { FARMER_DONATE_PATH } from "./session";
 /*
 ================ BASE API CONFIG ================
 */
+const apiBaseUrl = import.meta.env.VITE_API_URL?.trim() || (import.meta.env.DEV ? "http://localhost:5000/api" : "/api");
+const backendOrigin = apiBaseUrl.match(/^((?:https?:)?\/\/[^/?#]+)\/*$/i)?.[1];
+
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "/api"),
+  baseURL: backendOrigin ? `${backendOrigin}/api` : apiBaseUrl,
   headers: {
     "Content-Type": "application/json",
   },
