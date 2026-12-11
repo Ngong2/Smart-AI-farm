@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiArrowDown, FiArrowRight, FiCheckCircle, FiCreditCard, FiHeart, FiLink, FiServer, FiShield, FiSmartphone, FiUsers, FiWifi } from 'react-icons/fi';
 import { donationAPI } from '../../services/api';
 import { openFlutterwaveCheckout } from '../../services/flutterwave';
-import { FARMER_PARTNERSHIPS_PATH, FARMER_SUPPORT_PATH, PARTNERSHIPS_PATH, getStoredUser } from '../../services/session';
-import { PageHeading } from '../Dashboard/WorkspaceParts';
+import { PARTNERSHIPS_PATH, getSignedInRole, getStoredUser } from '../../services/session';
 import { useWorkspaceData } from '../Dashboard/workspaceData';
 import PageHero from '../Layout/PageHero';
 
@@ -237,19 +236,16 @@ function DonationCheckout({ user, supportPath }) {
   );
 }
 
-export default function Donations({ workspace = false }) {
-  const supportPath = workspace ? FARMER_SUPPORT_PATH : '/contact';
-  const partnershipsPath = workspace ? FARMER_PARTNERSHIPS_PATH : PARTNERSHIPS_PATH;
+export default function Donations() {
+  const user = getSignedInRole() === 'farmer' ? getStoredUser() : null;
   const description = 'Help keep crop checks, soil advice, and local weather guidance free for farmers in Turkana.';
   return (
-    <div className={workspace ? 'workspace-page' : 'mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8'}>
-      {workspace ? <PageHeading title="Support Smart Farm AI" description={description} /> : (
-        <PageHero image="/media/farmers-market.jpg" className="rounded-2xl" title="Support Smart Farm AI" description={description}>
-          <a className="farm-cta" href="#donation-checkout">Donate <FiArrowDown aria-hidden="true" /></a>
-        </PageHero>
-      )}
+    <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+      <PageHero image="/media/farmers-market.jpg" className="rounded-2xl" title="Support Smart Farm AI" description={description}>
+        <a className="farm-cta" href="#donation-checkout">Donate <FiArrowDown aria-hidden="true" /></a>
+      </PageHero>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <DonationCheckout user={workspace ? getStoredUser() : null} supportPath={supportPath} />
+        <DonationCheckout user={user} supportPath="/contact" />
         <section className="rounded-xl border border-farm-line bg-farm-surface p-5 sm:p-7 lg:col-start-1 lg:row-start-1" aria-labelledby="impact-title">
           <h2 id="impact-title" className="text-xl font-bold text-farm-ink">What your donation supports</h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -259,7 +255,7 @@ export default function Donations({ workspace = false }) {
               <p className="mt-1 text-sm leading-6 text-farm-muted">{text}</p>
             </li>)}
           </ul>
-          <Link to={partnershipsPath + '#partnership-form'} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-farm-green underline">
+          <Link to={PARTNERSHIPS_PATH + '#partnership-form'} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-farm-green underline">
             Discuss a partnership <FiArrowRight aria-hidden="true" />
           </Link>
         </section>

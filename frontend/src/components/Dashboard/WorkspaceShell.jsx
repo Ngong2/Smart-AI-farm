@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FiActivity, FiBarChart2, FiCamera, FiCloudRain, FiCreditCard, FiGrid, FiHeart, FiInbox, FiLayers, FiLink, FiLogOut, FiMail, FiUsers } from 'react-icons/fi';
+import { FiActivity, FiBarChart2, FiCamera, FiCloudRain, FiCreditCard, FiGrid, FiInbox, FiLayers, FiLink, FiLogOut, FiMail, FiUsers } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
-import { FARMER_DONATE_PATH, FARMER_PARTNERSHIPS_PATH, FARMER_SUPPORT_PATH, getStoredUser, workspaceHome } from '../../services/session';
+import { getStoredUser, workspaceHome } from '../../services/session';
 import './workspace.css';
 
 const farmerLinks = [
@@ -10,8 +10,7 @@ const farmerLinks = [
   ['/crop/detect', 'Crop disease', FiCamera],
   ['/crop/history', 'Crop history', FiActivity], ['/soil', 'Soil & crop matching', FiLayers],
   ['/weather', 'Weather', FiCloudRain],
-  ['/farmer-dashboard?view=inbox', 'Inbox', FiInbox], [FARMER_DONATE_PATH, 'Donate', FiHeart],
-  [FARMER_PARTNERSHIPS_PATH, 'Partnerships', FiLink], [FARMER_SUPPORT_PATH, 'Support', FiMail],
+  ['/farmer-dashboard?view=inbox', 'Inbox', FiInbox],
 ];
 
 const adminLinks = [

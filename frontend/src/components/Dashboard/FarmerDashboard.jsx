@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiCamera, FiCloudRain, FiInbox, FiLayers } from 'react-icons/fi';
 import { farmerAPI } from '../../services/api';
-import { FARMER_DONATE_PATH, getStoredUser } from '../../services/session';
+import { getStoredUser } from '../../services/session';
 import { Feedback, PageHeading, Panel, RefreshButton, RowList, StatCards } from './WorkspaceParts';
 import { formatDate, useWorkspaceData } from './workspaceData';
 import ReportAnalytics from './ReportAnalytics';
@@ -101,15 +101,10 @@ function FarmerOverview({ inbox }) {
             </div>
           </section>
           {data ? (
-            <>
-              <div className="workspace-columns">
-                <Panel title="Recent crop checks" action={<Link className="workspace-button workspace-secondary" to="/crop/history">History</Link>}><RowList rows={cropRows} empty="Upload a crop photo to see your first check here." /></Panel>
-                <Panel title="Recent soil checks" action={<Link className="workspace-button workspace-secondary" to="/soil">Soil tools</Link>}><RowList rows={soilRows} empty="Run a soil check to start your history." /></Panel>
-              </div>
-              <Panel title="Support Smart Farm AI" action={<Link className="workspace-button workspace-secondary" to={FARMER_DONATE_PATH}>Donate</Link>}>
-                <p className="workspace-text">Farm tools are free to use. Optional donations help cover hosting, AI services, and maintenance.</p>
-              </Panel>
-            </>
+            <div className="workspace-columns">
+              <Panel title="Recent crop checks" action={<Link className="workspace-button workspace-secondary" to="/crop/history">History</Link>}><RowList rows={cropRows} empty="Upload a crop photo to see your first check here." /></Panel>
+              <Panel title="Recent soil checks" action={<Link className="workspace-button workspace-secondary" to="/soil">Soil tools</Link>}><RowList rows={soilRows} empty="Run a soil check to start your history." /></Panel>
+            </div>
           ) : <Feedback loading={loading} error={error} onRetry={reload} />}
         </>
       )}

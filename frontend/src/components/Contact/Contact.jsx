@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { FiArrowDown, FiArrowUpRight, FiCheckCircle, FiChevronDown, FiCompass, FiMail, FiMapPin, FiSend } from 'react-icons/fi';
 import { contactAPI } from '../../services/api';
-import { FARMER_DONATE_PATH, FARMER_PARTNERSHIPS_PATH, PARTNERSHIPS_PATH, getStoredUser } from '../../services/session';
+import { PARTNERSHIPS_PATH, getSignedInRole, getStoredUser } from '../../services/session';
 import { WORK_EMAIL } from '../../utils/constants';
 import PageHero from '../Layout/PageHero';
-import { PageHeading } from '../Dashboard/WorkspaceParts';
 
 const office = 'Kakuma, Turkana County, Kenya';
 const officeQuery = encodeURIComponent(office);
@@ -22,17 +21,17 @@ function InputField({ label, optional, ...props }) {
   );
 }
 
-export default function Contact({ workspace = false }) {
+export default function Contact() {
   const [params] = useSearchParams();
   const { hash } = useLocation();
   const formRef = useRef(null);
   const plan = params.get('plan');
   const reference = /^(?:SF(?:[0-9a-f]{10}|[0-9a-f]{24})|SD[0-9a-f]{24})$/i.test(params.get('payment') || '') ? params.get('payment') : '';
   const paymentTopic = reference || params.get('topic') === 'payment';
-  const partnershipPath = (workspace ? FARMER_PARTNERSHIPS_PATH : PARTNERSHIPS_PATH) + '#partnership-form';
-  const availableTopics = workspace || paymentTopic ? [...topics, 'Payment support'] : topics;
+  const profile = getSignedInRole() === 'farmer' ? getStoredUser() : null;
+  const partnershipPath = PARTNERSHIPS_PATH + '#partnership-form';
+  const availableTopics = profile || paymentTopic ? [...topics, 'Payment support'] : topics;
   const [formData, setFormData] = useState(() => {
-    const profile = workspace ? getStoredUser() : null;
     return {
       ...emptyForm,
       name: typeof profile?.name === 'string' ? profile.name : '',
@@ -72,7 +71,7 @@ export default function Contact({ workspace = false }) {
     setSubmitting(true);
     try {
       const response = await contactAPI.submit(details);
-      setFormData((previous) => workspace
+      setFormData((previous) => profile
         ? { ...emptyForm, name: previous.name, email: previous.email, topic: previous.topic }
         : emptyForm);
       setLocationMessage('');
@@ -112,23 +111,18 @@ export default function Contact({ workspace = false }) {
   if (!paymentTopic && params.get('topic') === 'partnership') return <Navigate to={partnershipPath} replace />;
 
   return (
-    <div className={workspace ? 'workspace-page' : 'bg-farm-page px-3 pb-12 sm:px-6 lg:px-8'}>
-      <div className={workspace ? 'min-w-0' : 'mx-auto max-w-7xl'}>
-        {workspace ? (
-          <PageHeading title="Support" description="Send the Smart Farm AI team a payment or account question."
-            action={<Link to={FARMER_DONATE_PATH} className="workspace-button workspace-secondary">Back to donations</Link>} />
-        ) : (
-          <PageHero
-            className="rounded-2xl"
-            image="/media/field-team.jpg"
-            title="Contact Smart Farm AI"
-            description="Ask about a farm tool, get help with your account, or discuss working with our team."
-          >
-            <a href="#contact-form" className="farm-cta">Write to us <FiArrowDown aria-hidden="true" /></a>
-          </PageHero>
-        )}
+    <div className="bg-farm-page px-3 pb-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <PageHero
+          className="rounded-2xl"
+          image="/media/field-team.jpg"
+          title="Contact Smart Farm AI"
+          description="Ask about a farm tool, get help with your account, or discuss working with our team."
+        >
+          <a href="#contact-form" className="farm-cta">Write to us <FiArrowDown aria-hidden="true" /></a>
+        </PageHero>
 
-        <div className={workspace ? 'mt-5 max-w-3xl' : 'mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}>
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <form
             id="contact-form"
             ref={formRef}
@@ -142,9 +136,6 @@ export default function Contact({ workspace = false }) {
             <Link to={partnershipPath} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-farm-green underline">
               Partnership inquiry <FiArrowUpRight aria-hidden="true" />
             </Link>
-            {workspace && <a href={'mailto:' + WORK_EMAIL} className="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-farm-green underline">
-              <FiMail className="shrink-0" aria-hidden="true" /> {WORK_EMAIL}
-            </a>}
 
             <fieldset disabled={submitting} className="mt-6 grid min-w-0 gap-4 sm:grid-cols-2">
               <InputField label="Full name" name="name" autoComplete="name" maxLength={100} value={formData.name} onChange={handleChange} required />
@@ -191,7 +182,7 @@ export default function Contact({ workspace = false }) {
             </fieldset>
           </form>
 
-          {!workspace && <aside className="grid gap-4 text-farm-ink" aria-label="Contact details">
+          <aside className="grid gap-4 text-farm-ink" aria-label="Contact details">
             <section className="rounded-xl border border-farm-line bg-farm-soft p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-md bg-white"><FiMail aria-hidden="true" /></span>
@@ -217,7 +208,7 @@ export default function Contact({ workspace = false }) {
                 allowFullScreen
               />
             </section>
-          </aside>}
+          </aside>
         </div>
       </div>
     </div>

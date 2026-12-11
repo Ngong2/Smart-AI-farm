@@ -5,7 +5,7 @@ import Navbar from './components/Layout/Navbar';
 import Footer from './components/Layout/Footer';
 import Home from './components/Home/Home';
 import WorkspaceShell from './components/Dashboard/WorkspaceShell';
-import { DONATE_PATH, FARMER_DONATE_PATH, FARMER_PARTNERSHIPS_PATH, LEGACY_FARMER_PLANS_PATH, FARMER_SUPPORT_PATH, PARTNERSHIPS_PATH, getSignedInRole, publicWorkspacePath, workspaceHome } from './services/session';
+import { DONATE_PATH, PARTNERSHIPS_PATH, getSignedInRole, retiredFarmerPages, workspaceHome } from './services/session';
 
 const About = lazy(() => import('./components/About/About'));
 const Contact = lazy(() => import('./components/Contact/Contact'));
@@ -41,10 +41,14 @@ function WorkspaceRoute({ role }) {
   return <WorkspaceShell role={role}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></WorkspaceShell>;
 }
 
-function PublicRoutes() {
-  const location = useLocation();
+function PublicRoutes({ allowFarmer = false }) {
   const role = getSignedInRole();
-  return role ? <Navigate to={publicWorkspacePath(role, location)} replace /> : <Outlet />;
+  return role && !(allowFarmer && role === 'farmer') ? <Navigate to={workspaceHome(role)} replace /> : <Outlet />;
+}
+
+function PublicPageRedirect({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 
 function PublicLayout() {
@@ -67,28 +71,30 @@ function AppRoutes() {
             <Route path="/about" element={<About />} />
             <Route path="/services" element={<Services />} />
             <Route path="/services/:serviceId" element={<ServiceDetail />} />
-            <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password/:token" element={<ResetPassword />} />
             <Route path="/verify-email" element={<EmailVerification />} />
             <Route path="/register" element={<Register />} />
-            <Route path={DONATE_PATH} element={<Donations />} />
-            <Route path={PARTNERSHIPS_PATH} element={<Partnerships />} />
-            <Route path="/subscription" element={<Navigate to={DONATE_PATH} replace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="/Admin" element={<Suspense fallback={<PageLoading />}><AdminLogin /></Suspense>} />
         </Route>
-        <Route path={LEGACY_FARMER_PLANS_PATH} element={<Navigate to={getSignedInRole() === 'farmer' ? FARMER_DONATE_PATH : DONATE_PATH} replace />} />
+        <Route element={<PublicRoutes allowFarmer />}>
+          <Route element={<PublicLayout />}>
+            <Route path="/contact" element={<Contact />} />
+            <Route path={DONATE_PATH} element={<Donations />} />
+            <Route path={PARTNERSHIPS_PATH} element={<Partnerships />} />
+          </Route>
+        </Route>
+        {Array.from(retiredFarmerPages, ([path, destination]) => (
+          <Route key={path} path={path} element={<PublicPageRedirect to={destination} />} />
+        ))}
         <Route element={<WorkspaceRoute role="admin" />}>
           <Route path="/dashboard" element={<Dashboard />} />
         </Route>
         <Route element={<WorkspaceRoute role="farmer" />}>
           <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
-          <Route path={FARMER_DONATE_PATH} element={<Donations workspace />} />
-          <Route path={FARMER_PARTNERSHIPS_PATH} element={<Partnerships workspace />} />
-          <Route path={FARMER_SUPPORT_PATH} element={<Contact workspace />} />
           <Route path="/crop/detect" element={<CropDiseaseDetection />} />
           <Route path="/crop/history" element={<CropHistory />} />
           <Route path="/weather" element={<WeatherAdvisory />} />

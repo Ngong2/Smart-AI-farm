@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiCheckCircle, FiMail, FiSend, FiUsers } from 'react-icons/fi';
 import { contactAPI, partnerAPI } from '../../services/api';
-import { getStoredUser } from '../../services/session';
+import { getSignedInRole, getStoredUser } from '../../services/session';
 import { WORK_EMAIL } from '../../utils/constants';
-import { Feedback, PageHeading } from '../Dashboard/WorkspaceParts';
+import { Feedback } from '../Dashboard/WorkspaceParts';
 import { useWorkspaceData } from '../Dashboard/workspaceData';
 import PageHero from '../Layout/PageHero';
 
@@ -205,17 +205,17 @@ function PartnershipForm({ profile }) {
   );
 }
 
-export default function Partnerships({ workspace = false }) {
+export default function Partnerships() {
   const { data: partners, error, loading, reload } = useWorkspaceData(partnerAPI.list);
+  const profile = getSignedInRole() === 'farmer' ? getStoredUser() : null;
   const title = 'Partner with Smart Farm AI';
   const description = 'Help expand access to crop, soil, and weather guidance for refugee and host communities in Turkana.';
-  const action = <a href="#partnership-form" className={workspace ? 'workspace-button' : 'farm-cta'}>Start an inquiry <FiArrowDown aria-hidden="true" /></a>;
 
   return (
-    <div className={workspace ? 'workspace-page' : 'mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8'}>
-      {workspace ? <PageHeading title={title} description={description} action={action} /> : (
-        <PageHero className="rounded-2xl" image="/media/field-team.jpg" title={title} description={description}>{action}</PageHero>
-      )}
+    <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+      <PageHero className="rounded-2xl" image="/media/field-team.jpg" title={title} description={description}>
+        <a href="#partnership-form" className="farm-cta">Start an inquiry <FiArrowDown aria-hidden="true" /></a>
+      </PageHero>
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby="current-partners-title" className="min-w-0">
           <h2 id="current-partners-title" className="mb-4 text-xl font-bold tracking-tight text-farm-ink">Our partners</h2>
@@ -224,7 +224,7 @@ export default function Partnerships({ workspace = false }) {
             {partners?.map((partner) => <PartnerCard key={partner.id} partner={partner} />)}
           </div>
         </section>
-        <PartnershipForm profile={workspace ? getStoredUser() : null} />
+        <PartnershipForm profile={profile} />
       </div>
     </div>
   );

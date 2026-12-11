@@ -1,6 +1,5 @@
 import axios from "axios";
 import * as authService from "./auth";
-import { FARMER_DONATE_PATH } from "./session";
 
 /*
 ================ BASE API CONFIG ================
@@ -50,9 +49,7 @@ API.interceptors.response.use(
       }
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      const { pathname, search } = window.location;
-      const next = new URLSearchParams({ next: pathname + search });
-      window.location.href = isAdmin ? "/Admin" : pathname === FARMER_DONATE_PATH ? "/login?" + next : "/login";
+      window.location.href = isAdmin ? "/Admin" : "/login";
     }
     return Promise.reject(error);
   }
