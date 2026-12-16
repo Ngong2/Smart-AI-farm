@@ -12,6 +12,7 @@ const contactAddress = () => process.env.CONTACT_EMAIL?.trim() || 'smartfarmai02
 const escapeHtml = (value = '') => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const nairobiDateTime = new Intl.DateTimeFormat('en-KE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Nairobi' });
 const formatMoney = (amount, currency) => new Intl.NumberFormat('en-KE', { style: 'currency', currency, currencyDisplay: 'code' }).format(amount);
+let emailDeliveryCheck;
 
 function brandedMessage({ subject, preview, text, content, footer }) {
   return {
@@ -146,6 +147,28 @@ async function verifyEmailTransport(transport) {
   await transporter.verify();
 }
 
+async function checkEmailDelivery() {
+  let transport;
+  try {
+    transport = getMailTransport();
+    await verifyEmailTransport(transport);
+    return { available: true, transport };
+  } catch (error) {
+    const code = error.code || error.name;
+    const errorCode = typeof code === 'string' && /^[A-Z][A-Z_0-9]*(?: \([a-z_]+\))?$/i.test(code)
+      ? code : 'MAIL_CONNECTION_FAILED';
+    return { available: false, transport, errorCode };
+  }
+}
+
+function getEmailDeliveryState() {
+  const now = Date.now();
+  if (!emailDeliveryCheck || emailDeliveryCheck.expires <= now) {
+    emailDeliveryCheck = { expires: now + 60 * 1000, result: checkEmailDelivery() };
+  }
+  return emailDeliveryCheck.result;
+}
+
 const sendEmail = async (email, message) => {
   if (getMailTransport() === 'gmail-api') return sendViaGmail(email, message);
   const { transporter, from } = getSmtpTransport();
@@ -252,6 +275,6 @@ function sendDonationReceipt(donation) {
 }
 
 module.exports = {
-  getMailTransport, verifyEmailTransport, sendPasswordResetEmail, passwordResetMessage,
+  getMailTransport, verifyEmailTransport, getEmailDeliveryState, sendPasswordResetEmail, passwordResetMessage,
   sendEmailVerification, sendInquiryNotification, sendPartnershipReceipt, sendDonationReceipt
 };

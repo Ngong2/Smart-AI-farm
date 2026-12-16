@@ -2,7 +2,7 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { validationResult } = require('express-validator');
-const { sendPasswordResetEmail } = require('../utils/email');
+const { getEmailDeliveryState, sendPasswordResetEmail } = require('../utils/email');
 const { startEmailVerification, logDeliveryFailure } = require('./emailVerificationController');
 
 const generateToken = (id) => {
@@ -248,6 +248,15 @@ const requestPasswordReset = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Enter a valid email address.'
+      });
+    }
+
+    // Check the shared mail connection before looking up the address.
+    const deliveryState = await getEmailDeliveryState();
+    if (!deliveryState.available) {
+      return res.status(503).json({
+        success: false,
+        message: 'Password reset emails are temporarily unavailable. Please try again later.'
       });
     }
 
