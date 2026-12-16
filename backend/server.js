@@ -23,6 +23,11 @@ const { getDonationOptions, getDonationExchangeRate, startDonation, getDonation,
 
 const app = express();
 
+if (process.env.RENDER === 'true') {
+  // Render forwards public requests through its load balancer.
+  app.set('trust proxy', 1);
+}
+
 // Connect Database
 connectDB().then(() => {
   console.log("MongoDB connected");

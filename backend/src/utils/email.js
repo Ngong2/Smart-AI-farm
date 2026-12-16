@@ -119,6 +119,13 @@ function getSmtpTransport() {
     });
   }
 
+  const onRenderFree = env.RENDER === 'true' && env.RENDER_CPU_COUNT === '0.1';
+  if (onRenderFree && [25, 465, 587].includes(port)) {
+    throw Object.assign(new Error('Render Free blocks the configured SMTP port.'), {
+      code: 'RENDER_FREE_SMTP_BLOCKED'
+    });
+  }
+
   const transporter = nodemailer.createTransport({
     host,
     port,
