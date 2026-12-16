@@ -157,6 +157,12 @@ async function checkEmailDelivery() {
     const code = error.code || error.name;
     const errorCode = typeof code === 'string' && /^[A-Z][A-Z_0-9]*(?: \([a-z_]+\))?$/i.test(code)
       ? code : 'MAIL_CONNECTION_FAILED';
+    const renderCpuCount = process.env.RENDER === 'true' ? Number(process.env.RENDER_CPU_COUNT) : undefined;
+    console.error('[emailDelivery] Mail connection check failed', JSON.stringify({
+      transport,
+      errorCode,
+      ...(renderCpuCount > 0 && { renderCpuCount })
+    }));
     return { available: false, transport, errorCode };
   }
 }
