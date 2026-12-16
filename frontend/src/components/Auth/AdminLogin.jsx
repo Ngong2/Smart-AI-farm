@@ -21,7 +21,7 @@ export default function AdminLogin() {
 
     const submittedUsername = username.trim();
     if (!submittedUsername) {
-      setError('Enter your username.');
+      setError('Enter your admin username or email.');
       return;
     }
 
@@ -30,7 +30,7 @@ export default function AdminLogin() {
     try {
       const response = await authAPI.adminLogin({ username: submittedUsername, password });
       if (!response?.success || !response.data?.token) {
-        setError(response?.message || 'Check your username and password and try again.');
+        setError(response?.message || 'Check your admin sign-in details and try again.');
         return;
       }
 
@@ -67,7 +67,7 @@ export default function AdminLogin() {
 
             <form className="auth-form" onSubmit={handleSubmit}>
               <AuthField
-                label="Username"
+                label="Username or admin email"
                 name="username"
                 autoComplete="username"
                 autoCapitalize="none"

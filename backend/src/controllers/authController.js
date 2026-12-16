@@ -17,7 +17,7 @@ const isValidEmail = (email) =>
 const invalidPasswordResetLink = { success: false, code: 'INVALID_RESET_LINK', message: 'This password reset link is invalid or has expired.' };
 
 const getAdminCredentials = () => {
-  const email = (process.env.ADMIN_EMAIL || '').trim();
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
   return {
     username: (process.env.ADMIN_USERNAME || '').trim(),
@@ -168,7 +168,9 @@ const loginUser = async (req, res) => {
 */
 const loginAdmin = async (req, res) => {
   try {
-
+    if (!validationResult(req).isEmpty()) {
+      return res.status(400).json({ success: false, message: 'Enter your admin username or email and password.' });
+    }
     const { username, password } = req.body;
     const adminCredentials = getAdminCredentials();
 
@@ -176,13 +178,11 @@ const loginAdmin = async (req, res) => {
       return res.status(503).json({ success: false, message: 'Admin sign-in is unavailable.' });
     }
 
-    if (
-      username !== adminCredentials.username ||
-      password !== adminCredentials.password
-    ) {
+    const matchesIdentifier = username === adminCredentials.username || username.toLowerCase() === adminCredentials.email;
+    if (!matchesIdentifier || password !== adminCredentials.password) {
       return res.status(401).json({
         success: false,
-        message: "Invalid admin username or password"
+        message: 'Invalid admin sign-in credentials.'
       });
     }
 

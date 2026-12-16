@@ -34,8 +34,8 @@ const loginValidation = [
 
 // Validation for admin login
 const adminLoginValidation = [
-  body('username').notEmpty().withMessage('Admin username is required'),
-  body('password').notEmpty().withMessage('Admin password is required')
+  body('username').isString().bail().trim().notEmpty(),
+  body('password').isString().bail().notEmpty()
 ];
 
 const passwordResetRequestLimiter = rateLimit({
