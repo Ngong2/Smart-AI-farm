@@ -34,10 +34,6 @@ export default function Login() {
       toast.success('Signed in successfully.');
       navigate(destination, { replace: true });
     } catch (error) {
-      if (error.response?.data?.code === 'EMAIL_VERIFICATION_REQUIRED') {
-        navigate('/verify-email', { replace: true, state: { email: email.trim().toLowerCase(), from } });
-        return;
-      }
       setError(error.response?.data?.message || 'Could not sign in. Please try again.');
     } finally {
       setLoading(false);

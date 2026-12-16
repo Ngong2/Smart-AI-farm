@@ -126,7 +126,7 @@ async function verifyEmail(req, res) {
       emailVerificationExpires: { $gt: new Date() }
     };
     const user = await User.findOne({ ...active, email, emailVerified: false }).select(projection) ||
-      await User.findOne({ ...active, email: { $ne: email }, emailVerified: { $ne: false } })
+      await User.findOne({ ...active, email: { $ne: email } })
         .sort({ emailVerificationSentAt: -1 }).select(projection);
     if (!user?.emailVerificationNonce) return inactiveCode(res);
     if (user.emailVerificationAttempts >= maxAttempts) return exhaustedCode(res);
@@ -173,13 +173,11 @@ async function resendVerificationEmail(req, res) {
   if (!email) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
 
   try {
-    const user = await User.findOne({ email, role: 'farmer', emailVerified: false }) ||
-      await User.findOne({
-        emailVerificationTarget: email,
-        email: { $ne: email },
-        role: 'farmer',
-        emailVerified: { $ne: false }
-      }).sort({ emailVerificationSentAt: -1 });
+    const user = await User.findOne({
+      emailVerificationTarget: email,
+      email: { $ne: email },
+      role: 'farmer'
+    }).sort({ emailVerificationSentAt: -1 });
     if (user) await startEmailVerification(user, email);
   } catch (error) {
     logDeliveryFailure(error);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
 import AuthLayout, { AuthField, AuthNotice } from './AuthLayout';
@@ -82,16 +83,13 @@ const Register = () => {
         password: formData.password,
       });
 
-      navigate('/verify-email', {
+      toast.success('Account created. You can now sign in.');
+      navigate('/login', {
         replace: true,
-        state: { email: response.data.email, verificationEmailSent: response.data.verificationEmailSent, from: state?.from }
+        state: { email: response.data.email, from: state?.from }
       });
     } catch (error) {
       const failure = error.response?.data;
-      if (failure?.code === 'EMAIL_VERIFICATION_REQUIRED') {
-        navigate('/verify-email', { replace: true, state: { email, from: state?.from } });
-        return;
-      }
       const field = failure?.field || failure?.errors?.[0]?.path;
       if (field && field !== 'primaryCrops') setStep(1);
       setError(failure?.message || failure?.errors?.[0]?.msg || 'Could not create your account. Please try again.');
@@ -116,10 +114,7 @@ const Register = () => {
         {step === 1 ? (
           <div className="auth-register-fields">
             <AuthField label="Full name" name="name" autoComplete="name" maxLength={50} value={formData.name} onChange={handleChange} required />
-            <div className="auth-field-with-hint">
-              <AuthField label="Email address" name="email" type="email" autoComplete="username" aria-describedby="registration-email-hint" value={formData.email} onChange={handleChange} required />
-              <p id="registration-email-hint" className="auth-field-hint">We’ll send a 6-digit verification code to this address.</p>
-            </div>
+            <AuthField label="Email address" name="email" type="email" autoComplete="username" value={formData.email} onChange={handleChange} required />
             <AuthField label="Phone (optional)" name="phone" type="tel" autoComplete="tel" value={formData.phone} onChange={handleChange} />
             <div className="auth-field">
               <label htmlFor="registration-location">Location</label>

@@ -26,21 +26,6 @@ const getAdminCredentials = () => {
   };
 };
 
-async function respondWithRegistrationVerification(user, res, status) {
-  let verificationEmailSent = null;
-  try {
-    if (await startEmailVerification(user, user.email)) verificationEmailSent = true;
-  } catch (error) {
-    logDeliveryFailure(error);
-    verificationEmailSent = false;
-  }
-
-  return res.status(status).json({
-    success: true,
-    data: { email: user.email, verificationRequired: true, verificationEmailSent }
-  });
-}
-
 /*
  REGISTER USER
 */
@@ -77,18 +62,12 @@ const registerUser = async (req, res) => {
       }
     }
 
-    const userExists = await User.findOne({ email }).select('+password');
-
-    if (userExists) {
-      const pendingVerification = userExists.role === 'farmer' && userExists.emailVerified === false;
-      if (pendingVerification && userExists.password && await userExists.matchPassword(password)) {
-        return respondWithRegistrationVerification(userExists, res, 200);
-      }
+    if (await User.exists({ email })) {
       return res.status(400).json({
         success: false,
-        code: userExists.emailVerified === false ? 'EMAIL_VERIFICATION_REQUIRED' : 'EMAIL_ALREADY_REGISTERED',
+        code: 'EMAIL_ALREADY_REGISTERED',
         field: 'email',
-        message: userExists.emailVerified === false ? 'This email is already registered. Request a verification code to finish setting up your account.' : 'An account already exists with this email.'
+        message: 'An account already exists with this email.'
       });
     }
 
@@ -115,7 +94,10 @@ const registerUser = async (req, res) => {
       emailVerified: false
     });
 
-    return respondWithRegistrationVerification(user, res, 201);
+    return res.status(201).json({
+      success: true,
+      data: { email: user.email, verificationRequired: false }
+    });
 
   } catch (error) {
     if (error.code === 11000) {
@@ -153,10 +135,6 @@ const loginUser = async (req, res) => {
         message: "Invalid email or password"
       });
     }
-    if (user.role === 'farmer' && user.emailVerified === false) {
-      return res.status(403).json({ success: false, code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Verify your email address before signing in.' });
-    }
-
     res.json({
       success: true,
       data: {
