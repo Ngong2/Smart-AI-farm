@@ -1,10 +1,10 @@
 import { createElement, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiCamera, FiCloudRain, FiInbox, FiLayers } from 'react-icons/fi';
+import { FiAlertTriangle, FiArrowRight, FiCamera, FiCloudRain, FiInbox, FiLayers } from 'react-icons/fi';
 import { farmerAPI } from '../../services/api';
 import { getStoredUser } from '../../services/session';
-import { Feedback, PageHeading, Panel, RefreshButton, RowList, StatCards } from './WorkspaceParts';
+import { Feedback, OverviewBanner, PageHeading, Panel, RefreshButton, RowList, StatCards } from './WorkspaceParts';
 import { formatDate, useWorkspaceData } from './workspaceData';
 import ReportAnalytics from './ReportAnalytics';
 import { FarmWeatherPreview } from '../Weather/WeatherPanels';
@@ -69,19 +69,12 @@ function FarmerOverview({ inbox }) {
 
   return (
     <div className="workspace-page" aria-busy={loading}>
-      <PageHeading title={inbox ? 'Farmer inbox' : 'Farm overview'} description={inbox ? 'Read drought warnings and announcements sent by the Smart Farm AI team.' : 'Review recent checks and plan your next growing season.'} action={<RefreshButton onClick={reload} disabled={loading} />} />
+      {inbox && <PageHeading title="Farmer inbox" description="Read drought warnings and announcements sent by the Smart Farm AI team." action={<RefreshButton onClick={reload} disabled={loading} />} />}
       {inbox ? (
         data ? <Inbox messages={data.messages} onRead={reload} /> : <Feedback loading={loading} error={error} onRetry={reload} />
       ) : (
         <>
-          <section className="workspace-banner">
-            <img src="/media/irrigated-field.jpg" alt="" width="1240" height="698" />
-            <div>
-              <strong>{name ? 'Welcome, ' + name + '.' : 'Welcome to your farm.'}</strong>
-              <p>Review your crop, soil, and weather reports in one place.</p>
-              <Link className="workspace-button workspace-warm" to="/farmer-dashboard?view=reports"><FiBarChart2 aria-hidden="true" /> Report analytics</Link>
-            </div>
-          </section>
+          <OverviewBanner name={name} reload={reload} loading={loading} />
           <StatCards items={[
             { label: 'Crop checks', value: summary?.cropDetections, Icon: FiCamera },
             { label: 'Soil checks', value: summary?.soilDetections, Icon: FiLayers },
@@ -93,13 +86,13 @@ function FarmerOverview({ inbox }) {
               <p className="workspace-text">{data.messages.find((message) => message.category === 'drought' && !message.read)?.subject}</p>
             </Panel>
           )}
-          <FarmWeatherPreview />
           <section>
             <h2 className="workspace-section-title">Farm tools</h2>
             <div className="workspace-tiles farmer-overview-tools">
               {actions.map(([to, label, Icon]) => <Link className="workspace-card" key={to} to={to}><span className="workspace-tile-icon">{createElement(Icon, { 'aria-hidden': true })}</span>{label}<FiArrowRight aria-hidden="true" /></Link>)}
             </div>
           </section>
+          <FarmWeatherPreview />
           {data ? (
             <div className="workspace-columns">
               <Panel title="Recent crop checks" action={<Link className="workspace-button workspace-secondary" to="/crop/history">History</Link>}><RowList rows={cropRows} empty="Upload a crop photo to see your first check here." /></Panel>

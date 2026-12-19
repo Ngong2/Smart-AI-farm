@@ -1,15 +1,16 @@
 import { createElement } from 'react';
+import FarmPhoto from '../Layout/FarmPhoto';
 import './farmer-tools.css';
 
 export function ToolHeader({ title, description, image, action }) {
   return (
-    <header className="farmer-tool-header" style={{ '--tool-photo': 'url(' + image + ')' }}>
+    <header className="farmer-tool-header">
       <div>
         <h1>{title}</h1>
         <p>{description}</p>
         {action && <div className="farmer-tool-header-actions">{action}</div>}
       </div>
-      <div className="farmer-tool-photo" aria-hidden="true" />
+      <FarmPhoto className="farmer-tool-photo" src={image} />
     </header>
   );
 }

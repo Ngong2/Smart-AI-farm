@@ -359,7 +359,7 @@ export default function ReportAnalytics({ role }) {
           <Panel title="Saved reports" action={<span className="report-count" role="status">{data.total} {data.total === 1 ? 'report' : 'reports'}</span>}>
             {data.rows.length ? (
               <div className="workspace-table-wrap" tabIndex={0} role="region" aria-label="Saved reports table">
-                <table className="workspace-table report-table">
+                <table className="workspace-table workspace-records report-table">
                   <thead><tr><th scope="col">Report</th><th scope="col">{isAdmin ? 'Farmer and location' : 'Location'}</th><th scope="col">Issues</th><th scope="col">Recorded</th><th scope="col">Action</th></tr></thead>
                   <tbody>
                     {data.rows.map((report) => (
@@ -368,15 +368,15 @@ export default function ReportAnalytics({ role }) {
                           <strong>{report.title || categories[report.category].label}</strong>
                           <span className="report-table-meta">{categories[report.category].label}{report.source === 'import' && ' · Imported'}</span>
                         </td>
-                        <td>
-                          {isAdmin ? <>{report.owner?.name || '—'}{report.location && <span>{report.location}</span>}</> : report.location || '—'}
+                        <td data-label={isAdmin ? 'Farmer and location' : 'Location'}>
+                          <div>{isAdmin ? <>{report.owner?.name || '—'}{report.location && <span>{report.location}</span>}</> : report.location || '—'}</div>
                         </td>
-                        <td>
-                          {report.issues.length ? (
+                        <td data-label="Issues">
+                          <div>{report.issues.length ? (
                             <><strong>{report.issues[0].title}</strong>{report.issues.length > 1 && <span>+{report.issues.length - 1} more</span>}</>
-                          ) : 'None recorded'}
+                          ) : 'None recorded'}</div>
                         </td>
-                        <td>{formatDate(report.createdAt)}</td>
+                        <td data-label="Recorded">{formatDate(report.createdAt)}</td>
                         <td><button className="workspace-button workspace-secondary" type="button" aria-label={'View ' + (report.title || categories[report.category].label) + ' report'} onClick={() => setSelected(report)}>View</button></td>
                       </tr>
                     ))}

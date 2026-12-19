@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiArrowRight, FiBarChart2, FiCamera, FiInbox, FiLayers, FiMail, FiUsers } from 'react-icons/fi';
+import { FiArrowRight, FiCamera, FiInbox, FiLayers, FiLink, FiMail, FiUsers } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { adminAPI } from '../../services/api';
-import { Feedback, PageHeading, Pagination, Panel, RefreshButton, StatCards } from './WorkspaceParts';
+import { Feedback, OverviewBanner, PageHeading, Pagination, Panel, RefreshButton, StatCards } from './WorkspaceParts';
 import { formatDate, useWorkspaceData } from './workspaceData';
 import ReportAnalytics from './ReportAnalytics';
 import PaymentReadiness from './PaymentReadiness';
@@ -36,9 +36,14 @@ function Directory() {
           <label>Location<select value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }}><option value="">All locations</option>{locations.map((name) => <option key={name}>{name}</option>)}</select></label>
         </div>
         <Feedback loading={loading} error={error} onRetry={reload} empty={data && !matches.length ? 'No farmers match these filters.' : ''} />
-        {rows.length > 0 && <div className="workspace-table-wrap"><table className="workspace-table">
+        {rows.length > 0 && <div className="workspace-table-wrap"><table className="workspace-table workspace-records">
           <thead><tr><th scope="col">Farmer</th><th scope="col">Location</th><th scope="col">Primary crops</th><th scope="col">Joined</th></tr></thead>
-          <tbody>{rows.map((person) => <tr key={person._id}><td><strong>{person.name}</strong><span>{person.email}</span></td><td>{person.location || '—'}</td><td>{person.primaryCrops?.join(', ') || '—'}</td><td>{formatDate(person.createdAt)}</td></tr>)}</tbody>
+          <tbody>{rows.map((person) => <tr key={person._id}>
+            <td><strong>{person.name}</strong><span>{person.email}</span></td>
+            <td data-label="Location">{person.location || '—'}</td>
+            <td data-label="Primary crops">{person.primaryCrops?.join(', ') || '—'}</td>
+            <td data-label="Joined">{formatDate(person.createdAt)}</td>
+          </tr>)}</tbody>
         </table></div>}
         <Pagination page={page} hasMore={matches.length > page * limit} onChange={setPage} disabled={loading} />
       </Panel>
@@ -162,20 +167,15 @@ function Overview() {
   const summary = data?.summary;
   return (
     <div className="workspace-page" aria-busy={loading}>
-      <PageHeading title="Operations overview" description="Monitor farm activity and respond to growers." action={<RefreshButton onClick={reload} disabled={loading} />} />
+      <OverviewBanner admin reload={reload} loading={loading} />
       <StatCards items={[
         { label: 'Registered farmers', value: summary?.users, Icon: FiUsers },
         { label: 'Crop checks', value: summary?.cropDetections, detail: summary && summary.recentCropDetections + ' in the past 30 days', Icon: FiCamera },
         { label: 'Soil checks', value: summary?.soilDetections, detail: summary && summary.recentSoilDetections + ' in the past 30 days', Icon: FiLayers },
         { label: 'Open support requests', value: summary?.openSupportRequests, Icon: FiInbox },
       ]} />
-      <RegionalWeather compact />
       <Panel title="Quick actions">
         <div className="admin-actions workspace-tiles">
-          <Link className="workspace-card" to="/dashboard?view=reports">
-            <span className="workspace-tile-icon"><FiBarChart2 aria-hidden="true" /></span>
-            Report analytics <FiArrowRight aria-hidden="true" />
-          </Link>
           <Link className="workspace-card" to="/dashboard?view=farmers">
             <span className="workspace-tile-icon"><FiUsers aria-hidden="true" /></span>
             Farmer directory <FiArrowRight aria-hidden="true" />
@@ -188,8 +188,13 @@ function Overview() {
             <span className="workspace-tile-icon"><FiInbox aria-hidden="true" /></span>
             Support inbox <FiArrowRight aria-hidden="true" />
           </Link>
+          <Link className="workspace-card" to="/dashboard?view=partners">
+            <span className="workspace-tile-icon"><FiLink aria-hidden="true" /></span>
+            Partner organizations <FiArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </Panel>
+      <RegionalWeather compact />
       {data ? (
         <Panel title="Crop health" action={<Link className="workspace-button workspace-secondary" to="/dashboard?view=reports">Report analytics <FiArrowRight aria-hidden="true" /></Link>}>
           {summary.cropDetections ? (

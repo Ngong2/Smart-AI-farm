@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FiActivity, FiBarChart2, FiCamera, FiClock, FiCloudRain, FiCreditCard, FiGrid, FiInbox, FiLayers, FiLink, FiLogOut, FiMail, FiUsers } from 'react-icons/fi';
 import { authAPI } from '../../services/api';
+import MobileMenu from '../Layout/MobileMenu';
 import { getStoredUser, workspaceHome } from '../../services/session';
 import './workspace.css';
 
@@ -34,24 +35,39 @@ export default function WorkspaceShell({ role, children }) {
     authAPI.logout();
     navigate(role === 'admin' ? '/Admin' : '/', { replace: true });
   };
+  const title = role === 'admin' ? 'Administration' : 'Farmer workspace';
+  const brand = (
+    <Link to={workspaceHome(role)} aria-label="Workspace overview" className="workspace-brand">
+      <img src="/media/brand-mark.png" alt="" width="40" height="40" />
+      <strong>Smart Farm AI</strong>
+    </Link>
+  );
+  const navigation = (
+    <nav aria-label={role === 'admin' ? 'Admin navigation' : 'Farm navigation'}>
+      {links.map(([to, label, Icon]) => <Link to={to} key={to} aria-current={active?.[0] === to ? 'page' : undefined}>{createElement(Icon, { 'aria-hidden': true })}{label}</Link>)}
+    </nav>
+  );
 
   return (
     <div className={role === 'admin' ? 'workspace workspace-admin' : 'workspace'}>
       <aside className="workspace-sidebar">
-        <Link to={workspaceHome(role)} aria-label="Workspace overview" className="workspace-brand">
-          <img src="/media/brand-mark.png" alt="" width="40" height="40" />
-          <strong>Smart Farm AI</strong>
-        </Link>
-        <nav aria-label={role === 'admin' ? 'Admin navigation' : 'Farm navigation'}>
-          {links.map(([to, label, Icon]) => <Link to={to} key={to} aria-current={active?.[0] === to ? 'page' : undefined}>{createElement(Icon, { 'aria-hidden': true })}{label}</Link>)}
-        </nav>
+        {brand}
+        {navigation}
       </aside>
       <div className="workspace-body">
         <header className="workspace-top">
-          <span>{role === 'admin' ? 'Administration' : 'Farmer workspace'} <span aria-hidden="true">/</span> <strong>{active?.[1] || 'Overview'}</strong></span>
+          {brand}
+          <span>{title} <span aria-hidden="true">/</span> <strong>{active?.[1] || 'Overview'}</strong></span>
           <div className="workspace-account">
-            {typeof name === 'string' && name && <span className="workspace-account-name" title={name}><span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>{name}</span>}
+            {typeof name === 'string' && name && <span className="workspace-account-name" title={name}><span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><strong>{name}</strong></span>}
             <button type="button" className="workspace-icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><FiLogOut aria-hidden="true" /></button>
+            <MobileMenu title={title}>
+              {navigation}
+              <div className="workspace-mobile-account">
+                {name}
+                <button type="button" onClick={signOut}><FiLogOut aria-hidden="true" /> Sign out</button>
+              </div>
+            </MobileMenu>
           </div>
         </header>
         <main className="workspace-main" id="workspace-content">{children}</main>

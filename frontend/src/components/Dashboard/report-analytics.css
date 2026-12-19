@@ -107,16 +107,8 @@
   font-size: .8rem;
 }
 
-.report-table {
-  min-width: 570px;
-}
-
 .report-table tr:hover td {
   background: var(--color-farm-surface);
-}
-
-.report-table .workspace-button {
-  min-height: 34px;
 }
 
 .report-dialog {
@@ -230,6 +222,7 @@
 }
 
 @media (max-width: 620px) {
+  .report-table .workspace-button { width: 100%; }
   .report-analytics .workspace-heading {
     flex-wrap: wrap;
   }

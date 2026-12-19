@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import FarmPhoto from '../Layout/FarmPhoto';
 import { FiAlertCircle, FiCheckCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 import './auth.css';
 
@@ -21,8 +22,8 @@ export default function AuthLayout({ title, description, recovery = false, panel
           </div>
         </div>
         {!recovery && (
-          <div className={photo ? 'auth-photo auth-photo-custom' : 'auth-photo'} aria-hidden="true">
-            {photo && <img src={photo} alt="" loading="lazy" />}
+          <div className="auth-photo">
+            <FarmPhoto src={photo || '/media/crop-care.jpg'} />
           </div>
         )}
       </section>

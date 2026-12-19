@@ -20,7 +20,7 @@
 }
 .farmer-tool-header p { max-width: 490px; margin-top: 9px; color: var(--color-farm-soft); font-size: .94rem; line-height: 1.55; }
 .farmer-tool-header-actions { margin-top: 15px; }
-.farmer-tool-photo { background: var(--tool-photo) center / cover no-repeat; }
+.farmer-tool-photo { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .farmer-tool-stack { display: grid; min-width: 0; gap: 12px; }
 .farmer-tool-columns { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 16px; }
 .farmer-tool-icon {
@@ -148,14 +148,25 @@
 .farmer-tool-tabs button { min-height: 34px; border-radius: 4px; padding: 4px 11px; color: var(--ink); font-size: .81rem; font-weight: 700; cursor: pointer; }
 .farmer-tool-tabs [aria-pressed="true"] { background: var(--forest); color: #fff; }
 .farmer-weather-chart { position: relative; min-width: 0; height: clamp(175px, 21vw, 255px); }
-.farmer-weather-table { min-width: 615px; }
+@media (min-width: 681px) { .farmer-weather-table { min-width: 615px; } }
 
 @media (min-width: 681px) { .farmer-weather-columns { grid-template-columns: minmax(0, 1.22fr) minmax(0, .78fr); } }
 @media (max-width: 850px) { .farmer-tool-header { min-height: 153px; } }
 @media (max-width: 680px) {
   .farmer-tool-header, .farmer-tool-columns, .farmer-history-grid { grid-template-columns: minmax(0, 1fr); }
   .farmer-tool-header { min-height: 0; }
-  .farmer-tool-photo { display: none; }
+  .farmer-tool-photo { grid-row: 1; height: clamp(96px, 30vw, 154px); object-position: 50% 44%; }
+  .farmer-tool-header h1 { font-size: clamp(1.8rem, 7.5vw, 2.3rem); }
+  .farmer-tool-header > div:first-child { padding: 18px; }
   .farmer-tool-empty { min-height: 160px; }
+  .farmer-weather-table.workspace-records tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .farmer-weather-table.workspace-records td[data-label] { display: block; }
+  .farmer-weather-table td[data-label]::before { display: block; font-size: .74rem; }
+  .farmer-weather-table td:first-child { font-weight: 750; color: var(--forest); }
+  .farmer-tool-tabs button { min-height: 44px; }
+  .farmer-weather-location { font-size: 1rem; }
+}
+@media (max-width: 360px) {
+  .farmer-weather-table.workspace-records tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 340px) { .farmer-tool-facts { grid-template-columns: minmax(0, 1fr); } }

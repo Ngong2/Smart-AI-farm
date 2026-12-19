@@ -92,7 +92,7 @@ export default function SoilAdvisory() {
       <ToolHeader
         title="Soil Health and Crop Matching"
         description="Use a soil photo or enter your soil type to get crop recommendations and soil care tips."
-        image="/media/field-check.jpg"
+        image="/media/SOIL image.jpg"
         action={<Link to="/soil/history" className="workspace-button workspace-warm"><FiClock aria-hidden="true" /> Soil history</Link>}
       />
       <div className="farmer-tool-columns">

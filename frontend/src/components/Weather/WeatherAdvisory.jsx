@@ -82,10 +82,15 @@ function ForecastTable({ forecast, timeZone }) {
       {visible.length ? (
         <>
           <div className="workspace-table-wrap">
-            <table className="workspace-table farmer-weather-table">
+            <table className="workspace-table workspace-records farmer-weather-table">
               <thead><tr><th scope="col">Local time</th><th scope="col">Temperature</th><th scope="col">Rain chance</th><th scope="col">Rain</th><th scope="col">Wind</th><th scope="col">Humidity</th></tr></thead>
               <tbody>{visible.map((hour) => <tr key={hour.date}>
-                <td>{weatherTime(hour.date, timeZone)}</td><td>{withUnit(hour.temperature, ' °C')}</td><td>{withUnit(hour.rainChance, '%')}</td><td>{withUnit(hour.rainfall, ' mm')}</td><td>{withUnit(hour.windSpeed, ' m/s')}</td><td>{withUnit(hour.humidity, '%')}</td>
+                <td>{weatherTime(hour.date, timeZone)}</td>
+                <td data-label="Temperature">{withUnit(hour.temperature, ' °C')}</td>
+                <td data-label="Rain chance">{withUnit(hour.rainChance, '%')}</td>
+                <td data-label="Rain">{withUnit(hour.rainfall, ' mm')}</td>
+                <td data-label="Wind">{withUnit(hour.windSpeed, ' m/s')}</td>
+                <td data-label="Humidity">{withUnit(hour.humidity, '%')}</td>
               </tr>)}</tbody>
             </table>
           </div>
@@ -162,7 +167,7 @@ export default function WeatherAdvisory() {
         description={data?.location ? data.location + ' · ' + (timeZone === defaultZone ? 'East Africa Time' : timeZone) : 'Plan fieldwork with daily forecasts, hourly weather and alerts.'}
         image="/media/irrigated-field.jpg"
         action={(
-          <div className="farmer-tool-actions">
+          <div className="farmer-tool-actions weather-location-actions">
             <select
               className="workspace-button workspace-secondary farmer-weather-location"
               aria-label="Forecast location"

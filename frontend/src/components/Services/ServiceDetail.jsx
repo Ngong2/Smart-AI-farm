@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import FarmPhoto from '../Layout/FarmPhoto';
 import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
 
 const tools = {
@@ -35,7 +36,7 @@ export default function ServiceDetail() {
           </>
         ) : <p className="mt-4 text-farm-muted">Browse the available farm tools to find what you need.</p>}
       </div>
-      {tool && <img src={'/media/' + tool.image + '.jpg'} alt="" className="w-full self-center rounded-xl object-cover" />}
+      {tool && <FarmPhoto src={'/media/' + tool.image + '.jpg'} className="w-full self-center rounded-xl object-cover" />}
     </div>
   );
 }

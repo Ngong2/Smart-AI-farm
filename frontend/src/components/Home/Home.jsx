@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowDownRight, FiArrowRight, FiCamera, FiChevronDown, FiCloudRain, FiCpu, FiLayers } from 'react-icons/fi';
 import { getStoredUser } from '../../services/session';
+import FarmPhoto from '../Layout/FarmPhoto';
 import './home.css';
 
 const tools = [
@@ -22,7 +23,7 @@ export default function Home() {
   return (
     <div className="farm-home">
       <section className="photo-hero farm-hero" aria-labelledby="home-title">
-        <img className="photo-hero-image farm-hero-image" src="/media/field-hero.jpg" alt="" fetchPriority="high" width="1440" height="810" />
+        <FarmPhoto className="photo-hero-image farm-hero-image" src="/media/field-hero.jpg" fetchPriority="high" width="1440" height="810" />
         <div className="farm-container farm-hero-inner">
           <div className="farm-hero-copy">
             <p className="farm-eyebrow"><FiCpu aria-hidden="true" /> AI-powered tools for growers</p>
@@ -43,7 +44,7 @@ export default function Home() {
         <div className="farm-tool-grid">
           {tools.map(([title, description, image, Icon, to]) => (
             <Link to={to} className="farm-tool" key={title}>
-              <img src={'/media/' + image + '.jpg'} alt="" width="1240" height="698" loading="lazy" />
+              <FarmPhoto src={'/media/' + image + '.jpg'} width="1240" height="698" loading="lazy" />
               <div className="farm-tool-copy">
                 <span className="farm-tool-icon">{createElement(Icon, { 'aria-hidden': true })}</span>
                 <h3>{title}</h3><p>{description}</p>
@@ -54,7 +55,7 @@ export default function Home() {
         </div>
       </section>
       <section className="farm-container farm-story" aria-labelledby="farm-story-title">
-        <img src="/media/farmers-market.jpg" alt="Growers sorting fresh vegetables together" width="1240" height="698" loading="lazy" />
+        <FarmPhoto src="/media/farmers-market.jpg" alt="Growers tending vegetables in a field" width="1240" height="698" loading="lazy" />
         <div>
           <p className="farm-eyebrow">For dryland farming</p>
           <h2 id="farm-story-title">Make the most of your water and time.</h2>

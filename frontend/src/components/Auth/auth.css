@@ -130,11 +130,13 @@
 .auth-notice > svg { flex: none; margin-top: 3px; }
 .auth-notice-success { border-color: var(--color-farm-line); background: var(--color-farm-soft); color: var(--color-farm-forest); }
 .auth-result { margin-top: 22px; }
-.auth-photo { display: none; }
+.auth-photo { position: relative; grid-row: 1; height: clamp(100px, 31vw, 165px); background: var(--color-farm-soft); }
+.auth-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 42%; }
+.auth-panel-body, .auth-content, .auth-form, .auth-field { min-width: 0; overflow-wrap: anywhere; }
 
 @media (min-width: 768px) {
   .auth-panel { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); min-height: 555px; }
-  .auth-photo { display: block; background: var(--color-farm-soft) url('/media/crop-care.jpg') 52% center / cover no-repeat; }
+  .auth-photo { grid-row: auto; height: auto; }
 }
 
 .auth-panel-recovery {
@@ -271,6 +273,16 @@
 
 @media (min-width: 768px) {
   .auth-panel-register { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .auth-photo-custom { position: relative; background: var(--color-farm-soft); }
-  .auth-photo-custom img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 32% center; }
+}
+
+@media (max-width: 539px) {
+  .auth-page { padding-block: 16px; }
+  .auth-content h1 { font-size: clamp(1.85rem, 8vw, 2.35rem); }
+  .auth-register-fields { grid-template-columns: minmax(0, 1fr); }
+  .auth-register-crop { padding-inline: 8px; }
+}
+@media (max-width: 767px) {
+  .admin-login-photo { min-height: 130px; justify-content: end; }
+  .admin-login-photo .photo-hero-image { height: 100%; }
+  .admin-login-photo::before { background: linear-gradient(0deg, #0d281fdf, #0d281f18); }
 }

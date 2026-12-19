@@ -17,6 +17,38 @@
 }
 
 body { background: var(--color-farm-page); color: var(--color-farm-ink); }
+html:has(.mobile-menu[open]) { overflow: hidden; }
+.mobile-menu-button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #ffffff45;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.mobile-menu-button svg { margin: auto; }
+.mobile-menu {
+  margin: 0 0 0 auto;
+  width: min(22rem, 92vw);
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-farm-forest);
+  color: white;
+}
+.mobile-menu::backdrop { background: #061d16a8; }
+.mobile-menu-content { min-height: 100%; padding: 12px 18px max(24px, env(safe-area-inset-bottom)); }
+.mobile-menu-heading { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #ffffff30; }
+.mobile-menu nav { display: grid; gap: 4px; }
+.mobile-menu nav a { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 8px; font-size: .95rem; font-weight: 600; }
+.mobile-menu nav a[aria-current] { background: #ffffff18; color: var(--color-farm-accent); text-decoration: none; }
+.mobile-menu nav svg { font-size: 1.2rem; }
+.mobile-menu :is(button, a):focus-visible, .mobile-menu-button:focus-visible { outline: 2px solid var(--color-farm-accent); outline-offset: 2px; }
+@media (width < 64rem) {
+  .mobile-menu-button { display: block; }
+  main :is(input:not([type=checkbox], [type=radio]), select, textarea) { font-size: 1rem; }
+}
 ::selection { background: var(--color-farm-accent); color: var(--color-farm-ink); }
 
 .photo-hero {
@@ -80,7 +112,7 @@ body { background: var(--color-farm-page); color: var(--color-farm-ink); }
 }
 
 .page-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-.farm-cta { display: inline-flex; min-height: 48px; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 5px; background: var(--color-farm-accent); padding: 10px 17px; color: var(--color-farm-ink); font-size: .89rem; font-weight: 750; transition: background-color 180ms ease; }
+.farm-cta { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 12px; border: 1px solid transparent; border-radius: 9px; background: var(--color-farm-accent); padding: 10px 17px; color: var(--color-farm-ink); font-size: .89rem; font-weight: 750; transition: background-color 180ms ease; }
 .farm-cta:hover { background: var(--color-farm-accent-hover); }
 .farm-cta-outline { border-color: #f3fff39c; background: #16332858; color: var(--color-farm-surface); }
 .farm-cta-outline:hover { background: var(--color-farm-deep); }
@@ -88,12 +120,15 @@ body { background: var(--color-farm-page); color: var(--color-farm-ink); }
 .photo-hero .farm-cta:focus-visible { outline-color: var(--color-farm-accent); }
 
 @media (max-width: 640px) {
-  .photo-hero-image { object-position: 65% center; }
+  .photo-hero-image { height: 64%; object-position: 55% 45%; }
   .photo-hero::before {
-    background: linear-gradient(0deg, #102b20 2%, #102b20eb 36%, #102b2045 80%),
-      linear-gradient(90deg, #112d2055, transparent);
+    background: linear-gradient(0deg, #103325 36%, #103325e0 47%, #10332544 74%, transparent);
   }
-  .page-hero { padding-block-start: 150px; }
+  .page-hero { padding: clamp(165px, 46vw, 230px) 20px 26px; }
+  .page-hero h1 { font-size: clamp(2rem, 8.7vw, 2.75rem); line-height: 1.04; overflow-wrap: anywhere; }
+  .page-hero-description { margin-top: 12px; font-size: .95rem; line-height: 1.55; }
+  .page-hero-actions { gap: 10px; margin-top: 18px; }
+  .page-hero-actions .farm-cta { flex: 1 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -145,11 +180,8 @@ html {
   animation: draw 2s ease-in-out forwards;
 }
 
-/* Ensure SVG renders crisply on all devices */
-svg {
-  shape-rendering: crispEdges;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 /* Optional hover effect for the logo */

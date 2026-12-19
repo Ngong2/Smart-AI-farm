@@ -115,3 +115,15 @@
 .weather-analytics-chart { position: relative; min-width: 0; height: clamp(210px, 27vw, 320px); }
 .weather-chart-data summary { width: fit-content; margin-bottom: .4rem; color: #225740; font-size: .83rem; font-weight: 700; cursor: pointer; }
 .weather-hour-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; font-size: .85rem; font-weight: 700; }
+@media (max-width: 680px) {
+  .farmer-tool-header:has(.weather-location-actions) .farmer-tool-photo { object-position: center 23%; }
+  .weather-location-actions .farmer-weather-location { flex: 1 1 auto; }
+  .weather-location-actions .workspace-warm { flex: 1 1 auto; }
+  .weather-metric-switch button { min-height: 44px; flex: 1 1 auto; }
+  .weather-update-status { min-width: 0; }
+  .weather-update-status > span:nth-child(2) { flex: 1 1 10rem; }
+  .weather-chart-data summary { padding-block: 12px; }
+}
+@media (max-width: 460px) {
+  .weather-location-actions .farmer-weather-location { flex-basis: 100%; }
+}

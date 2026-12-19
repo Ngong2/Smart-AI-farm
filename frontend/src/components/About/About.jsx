@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../Layout/PageHero';
+import FarmPhoto from '../Layout/FarmPhoto';
 import {
   FaArrowRight,
   FaChartLine,
@@ -101,7 +102,7 @@ const About = () => {
               ))}
             </dl>
           </div>
-          <img src={fieldImage} alt="Growers checking healthy crops in a farm field" width="1240" height="698" loading="lazy" className="aspect-video w-full rounded-lg object-cover" />
+          <FarmPhoto src={fieldImage} alt="Growers checking healthy crops in a farm field" width="1240" height="698" loading="lazy" className="aspect-video w-full rounded-lg object-cover" />
         </section>
 
         <section className="grid gap-6 px-6 pb-16 sm:px-10 lg:grid-cols-3 lg:px-14">

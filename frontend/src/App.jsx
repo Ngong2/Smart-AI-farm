@@ -53,7 +53,7 @@ function PublicPageRedirect({ to }) {
 }
 
 function PublicLayout() {
-  return <div className="flex min-h-screen flex-col bg-farm-page"><Navbar /><main className="flex-1 pt-[72px]"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main><Footer /></div>;
+  return <div className="flex min-h-screen flex-col bg-farm-page"><Navbar /><main className="min-w-0 flex-1 pt-16 lg:pt-[72px]"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main><Footer /></div>;
 }
 
 function AppRoutes() {

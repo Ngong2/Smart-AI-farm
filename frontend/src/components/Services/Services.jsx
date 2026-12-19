@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../Layout/PageHero';
+import FarmPhoto from '../Layout/FarmPhoto';
 import {
   FaArrowRight,
   FaCamera,
@@ -96,7 +97,7 @@ const Services = () => {
             {services.map((service) => (
               <article key={service.title} className="grid overflow-hidden rounded-lg border border-green-900/10 bg-white shadow-sm sm:grid-cols-[0.78fr_1fr] lg:grid-cols-1 lg:grid-rows-[auto_1fr]">
                 <div className="relative min-h-48 lg:aspect-video lg:min-h-0">
-                  <img src={service.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <FarmPhoto src={service.image} loading="lazy" className="h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-green-950/85 via-green-950/15 to-transparent" />
                   <div className="absolute bottom-5 left-5 flex h-12 w-12 items-center justify-center rounded-full bg-farm-accent text-farm-deep">
                     {React.createElement(service.icon)}

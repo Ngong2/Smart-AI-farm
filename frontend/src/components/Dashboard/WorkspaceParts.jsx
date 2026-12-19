@@ -1,5 +1,7 @@
 import { createElement } from 'react';
-import { FiArrowRight, FiRefreshCw } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
+import { FiArrowRight, FiBarChart2, FiRefreshCw } from 'react-icons/fi';
+import FarmPhoto from '../Layout/FarmPhoto';
 import { formatDate } from './workspaceData';
 
 export function PageHeading({ title, description, action }) {
@@ -7,7 +9,24 @@ export function PageHeading({ title, description, action }) {
 }
 
 export function RefreshButton({ onClick, disabled }) {
-  return <button type="button" className="workspace-button workspace-secondary" onClick={onClick} disabled={disabled}><FiRefreshCw aria-hidden="true" /> Refresh</button>;
+  return <button type="button" className="workspace-button workspace-secondary workspace-refresh" aria-label="Refresh" title="Refresh" onClick={onClick} disabled={disabled}><FiRefreshCw aria-hidden="true" /><span>Refresh</span></button>;
+}
+
+export function OverviewBanner({ admin = false, name, reload, loading }) {
+  return (
+    <header className="workspace-banner">
+      <FarmPhoto src={admin ? '/media/field-hero.jpg' : '/media/irrigated-field.jpg'} fetchPriority="high" />
+      <div>
+        <p className="workspace-kicker">{admin ? 'Administration' : 'Farm overview'}</p>
+        <h1>{admin ? 'Operations overview' : name ? 'Welcome, ' + name : 'Welcome to your farm'}</h1>
+        <p>{admin ? 'Monitor farm activity and respond to growers.' : 'Track crop and soil checks and plan around the weather.'}</p>
+        <Link className="workspace-button workspace-warm" to={admin ? '/dashboard?view=reports' : '/farmer-dashboard?view=reports'}>
+          <FiBarChart2 aria-hidden="true" /> Report analytics
+        </Link>
+      </div>
+      <RefreshButton onClick={reload} disabled={loading} />
+    </header>
+  );
 }
 
 export function Feedback({ loading, error, onRetry, empty }) {
